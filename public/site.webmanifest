@@ -1,9 +1,9 @@
 {
   "name": "Javrel Studio",
   "short_name": "Javrel",
-  "start_url": "https://javrelstudio.online/",
-  "id": "https://javrelstudio.online/",
-  "scope": "https://javrelstudio.online/",
+  "start_url": "/",
+  "id": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

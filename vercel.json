@@ -8,14 +8,6 @@
       ],
       "destination": "https://javrelstudio.online/:path*",
       "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        { "type": "host", "value": "www.javrelstudio.online" }
-      ],
-      "destination": "https://javrelstudio.online/:path*",
-      "permanent": true
     }
   ],
   "headers": [
