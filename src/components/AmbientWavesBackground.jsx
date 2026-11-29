@@ -69,19 +69,32 @@ export default function AmbientWavesBackground() {
     let lastSpawn = 0
     let smoothX = 0.5
     let smoothY = 0.5
+    let loopActive = false
 
     const resize = () => {
       if (!canvas) return
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = window.innerWidth * dpr
       canvas.height = window.innerHeight * dpr
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     resize()
     window.addEventListener('resize', resize, { passive: true })
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
 
-    const tick = (now) => {
+    const wakeLoop = () => {
+      if (!loopActive) {
+        loopActive = true
+        rafRef.current = requestAnimationFrame(tick)
+      }
+    }
+
+    const onMove = (e) => {
+      handleMouseMove(e)
+      wakeLoop()
+    }
+    window.addEventListener('mousemove', onMove, { passive: true })
+
+    function tick(now) {
       const m = mouseRef.current
       smoothX += (m.x - smoothX) * 0.08
       smoothY += (m.y - smoothY) * 0.08
@@ -126,7 +139,7 @@ export default function AmbientWavesBackground() {
         }
 
         // Halo sutil siguiendo el puntero
-        if (m.px > 0 && m.py > 0) {
+        if (m.px > 0 && m.py > 0 && particles.length > 0) {
           const halo = ctx.createRadialGradient(m.px, m.py, 0, m.px, m.py, 90)
           halo.addColorStop(0, 'rgba(0, 217, 255, 0.09)')
           halo.addColorStop(0.5, 'rgba(112, 40, 255, 0.05)')
@@ -172,14 +185,19 @@ export default function AmbientWavesBackground() {
         }
       }
 
-      rafRef.current = requestAnimationFrame(tick)
+      // Dormir automáticamente cuando no hay partículas activas ni convergencia pendiente
+      const settling = Math.abs(m.x - smoothX) > 0.001 || Math.abs(m.y - smoothY) > 0.001
+      if (particles.length > 0 || settling || m.moved) {
+        rafRef.current = requestAnimationFrame(tick)
+      } else {
+        loopActive = false
+      }
     }
 
-    rafRef.current = requestAnimationFrame(tick)
-
     return () => {
+      loopActive = false
       window.removeEventListener('resize', resize)
-      window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('mousemove', onMove)
       cancelAnimationFrame(rafRef.current)
     }
   }, [isMobile, handleMouseMove])

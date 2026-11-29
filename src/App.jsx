@@ -4,7 +4,7 @@
  *  - Hero + Portfolio + Navbar cargan de inmediato con cero librerías 3D/GSAP bloqueantes.
  *  - Secciones pesadas o debajo del fold se cargan bajo demanda con React.lazy + Suspense.
  */
-import { useEffect, lazy, Suspense, useState } from 'react'
+import { useEffect, useRef, lazy, Suspense, useState } from 'react'
 import AmbientWavesBackground from './components/AmbientWavesBackground'
 import Navbar                 from './components/Navbar'
 import HeroSection            from './components/HeroSection'
@@ -18,6 +18,53 @@ const InteractiveLabBanner = lazy(() => import('./components/InteractiveLabBanne
 const ContactSection       = lazy(() => import('./components/ContactSection'))
 const Footer               = lazy(() => import('./components/Footer'))
 const AiChatWidget         = lazy(() => import('./components/AiChatWidget'))
+
+function LazyLabViewport() {
+  const hostRef = useRef(null)
+  const [shouldMount, setShouldMount] = useState(false)
+
+  useEffect(() => {
+    const el = hostRef.current
+    if (!el || shouldMount) return
+
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldMount(true)
+          obs.disconnect()
+        }
+      },
+      { rootMargin: '400px 0px', threshold: 0.01 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [shouldMount])
+
+  const placeholder = (
+    <div className="h-[540px] sm:h-[640px] lg:h-[700px] rounded-3xl glass-card flex flex-col items-center justify-center gap-3 text-center p-6">
+      <div
+        className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-mono font-bold shadow-lg"
+        style={{ background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)' }}
+      >
+        3D
+      </div>
+      <p className="text-sm font-bold text-[#101633]">Laboratorio Interactivo Papertrails</p>
+      <p className="text-xs text-[#52617F]">El motor WebGL se inicializará automáticamente al acercarte a esta sección.</p>
+    </div>
+  )
+
+  return (
+    <div ref={hostRef} className="reveal w-full">
+      {shouldMount ? (
+        <Suspense fallback={placeholder}>
+          <InteractiveLabBanner />
+        </Suspense>
+      ) : (
+        placeholder
+      )}
+    </div>
+  )
+}
 
 export default function App() {
   const [idleReady, setIdleReady] = useState(false)
@@ -110,11 +157,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="reveal w-full">
-                <Suspense fallback={<div className="h-[540px] sm:h-[640px] lg:h-[700px] rounded-3xl glass-card animate-pulse" />}>
-                  <InteractiveLabBanner />
-                </Suspense>
-              </div>
+              <LazyLabViewport />
             </div>
           </section>
 

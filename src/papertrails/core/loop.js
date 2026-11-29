@@ -8,7 +8,12 @@ export function createLoop({ update, render, maxDt = 1 / 20 }) {
   let frame = 0;
 
   function tick(now) {
+    if (!running) return;
     raf = requestAnimationFrame(tick);
+    if (document.hidden) {
+      last = 0;
+      return;
+    }
     const raw = last ? now - last : 1000 / 60;
     last = now;
     const dt = Math.min(raw / 1000, maxDt);

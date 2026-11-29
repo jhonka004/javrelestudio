@@ -19,13 +19,13 @@ export function createRenderer({ canvas, quality = 'high' }) {
     renderer,
     /** CSS-pixel size of the canvas; pixel ratio is clamped by the quality level. */
     setSize(width, height) {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxDpr));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxDpr, 1.5));
       renderer.setSize(width, height, false);
     },
     setQuality(level) {
       q = qualitySettings(level);
       renderer.shadowMap.enabled = q.shadows;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxDpr));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.maxDpr, 1.5));
     },
     dispose() { renderer.dispose(); },
   };

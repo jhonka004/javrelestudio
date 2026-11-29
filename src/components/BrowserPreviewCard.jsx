@@ -236,6 +236,8 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
                     <img
                       src={`/previews/${previewId}.webp`}
                       alt={`Vista previa de ${name}`}
+                      width={1440}
+                      height={900}
                       loading="lazy"
                       decoding="async"
                       onError={() => setImgError(true)}
