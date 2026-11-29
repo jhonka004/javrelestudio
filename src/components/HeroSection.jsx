@@ -47,17 +47,16 @@ export default function HeroSection() {
   return (
     <section
       id="hero"
-      className="relative min-h-screen flex flex-col justify-between overflow-hidden pt-28 pb-12 px-4 sm:px-6 bg-white"
+      className="relative min-h-screen flex flex-col justify-center overflow-hidden pt-28 pb-16 px-4 sm:px-6"
     >
-      {/* Fondo blanco con manchas de luz difuminadas en azul eléctrico y violeta */}
+      {/* Subtle overlay blobs (complementing AmbientWavesBackground) */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background: `
-            radial-gradient(ellipse 55% 50% at 88% 18%, rgba(8,123,255,0.16) 0%, transparent 68%),
-            radial-gradient(ellipse 50% 45% at 10% 82%, rgba(121,43,255,0.12) 0%, transparent 68%),
-            radial-gradient(ellipse 45% 40% at 62% 55%, rgba(0,191,255,0.10) 0%, transparent 70%),
-            linear-gradient(180deg, #FFFFFF 0%, #F7FAFF 60%, #FFFFFF 100%)
+            radial-gradient(ellipse 55% 50% at 88% 18%, rgba(0,107,255,0.12) 0%, transparent 68%),
+            radial-gradient(ellipse 50% 45% at 10% 82%, rgba(112,40,255,0.08) 0%, transparent 68%),
+            radial-gradient(ellipse 45% 40% at 62% 55%, rgba(0,217,255,0.06) 0%, transparent 70%)
           `,
         }}
         aria-hidden
@@ -355,30 +354,7 @@ export default function HeroSection() {
         </div>
       </div>
 
-      {/* Barra inferior de garantías */}
-      <div className="relative z-10 max-w-6xl mx-auto w-full mt-10">
-        <div className="rounded-2xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_12px_36px_-10px_rgba(16,27,69,0.08)] px-5 py-4 grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { icon: '⚡', title: 'Alta Calidad', desc: 'Código optimizado' },
-            { icon: '🛡️', title: 'Seguridad Total', desc: 'Tus datos protegidos' },
-            { icon: '🎧', title: 'Soporte Continuo', desc: 'Siempre contigo' },
-            { icon: '🚀', title: 'Entrega a Tiempo', desc: 'Cumplimos tus ideas' },
-          ].map((item) => (
-            <div key={item.title} className="flex items-center gap-3">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0"
-                style={{ background: 'linear-gradient(135deg, rgba(8,123,255,0.12), rgba(121,43,255,0.12))' }}
-              >
-                {item.icon}
-              </div>
-              <div>
-                <div className="text-sm font-extrabold text-[#101B45] leading-tight">{item.title}</div>
-                <div className="text-xs text-[#66718C]">{item.desc}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* Benefits bar moved to BenefitsBar component */}
     </section>
   )
 }

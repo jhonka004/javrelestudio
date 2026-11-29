@@ -5,9 +5,10 @@
  *  - Secciones pesadas o debajo del fold se cargan bajo demanda con React.lazy + Suspense.
  */
 import { useEffect, lazy, Suspense, useState } from 'react'
-import LiquidCanvasBackground from './components/LiquidCanvasBackground'
+import AmbientWavesBackground from './components/AmbientWavesBackground'
 import Navbar                 from './components/Navbar'
 import HeroSection            from './components/HeroSection'
+import BenefitsBar            from './components/BenefitsBar'
 import PortfolioSection       from './components/PortfolioSection'
 
 const ElasticSideMenu      = lazy(() => import('./components/ElasticSideMenu'))
@@ -44,8 +45,8 @@ export default function App() {
 
   return (
     <>
-      {/* Full-screen physics canvas (z-0, pointer-events:none) */}
-      <LiquidCanvasBackground />
+      {/* Unified ambient background (z-0, pointer-events:none) */}
+      <AmbientWavesBackground />
 
       {/* Page structure (z-10+) */}
       <div className="relative z-10">
@@ -59,15 +60,18 @@ export default function App() {
         <main>
           <HeroSection />
 
+          {/* Benefits bar immediately after Hero */}
+          <BenefitsBar />
+
           <PortfolioSection />
 
-          <Suspense fallback={<div className="h-96 bg-white" />}>
+          <Suspense fallback={<div className="h-96" />}>
             <ParallaxTechScene />
             <ServicesSection />
           </Suspense>
 
           {/* Javrel Lab section — Contenedor protagonista ancho completo */}
-          <section id="lab" className="py-28 px-6 bg-[#F8FAFC]/80">
+          <section id="lab" className="py-28 px-6">
             <div className="max-w-7xl mx-auto">
               <div className="mb-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
                 <div>
@@ -75,11 +79,11 @@ export default function App() {
                     <span className="w-1.5 h-1.5 rounded-full bg-[#0891B2] animate-pulse" />
                     Javrel Lab · 3D Engine
                   </div>
-                  <h2 className="reveal text-4xl sm:text-5xl font-black text-[#0F172A] leading-tight mb-3 tracking-tight">
+                  <h2 className="reveal text-4xl sm:text-5xl font-black text-[#101633] leading-tight mb-3 tracking-tight">
                     Laboratorio<br />
                     <span className="gradient-text">Interactivo Papertrails</span>
                   </h2>
-                  <p className="reveal text-[#334155] text-lg max-w-2xl">
+                  <p className="reveal text-[#52617F] text-lg max-w-2xl">
                     Explora un mundo procedural 3D en tiempo real directamente en el navegador:
                     física de papel plegado, clima dinámico, ciclo día/noche y navegación libre.
                   </p>
@@ -97,7 +101,7 @@ export default function App() {
                   ].map(chip => (
                     <span
                       key={chip}
-                      className="glass-card text-xs font-mono font-medium text-[#334155] px-3 py-1.5 rounded-full"
+                      className="glass-card text-xs font-mono font-medium text-[#52617F] px-3 py-1.5 rounded-full"
                     >
                       {chip}
                     </span>
@@ -113,7 +117,7 @@ export default function App() {
             </div>
           </section>
 
-          <Suspense fallback={<div className="h-64 bg-white" />}>
+          <Suspense fallback={<div className="h-64" />}>
             <ContactSection />
           </Suspense>
         </main>

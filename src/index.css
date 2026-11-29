@@ -2,7 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Reset & Base ────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN TOKENS — Javrel Studio 2026
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Paleta base ─────────────────────────────────── */
+  --bg-base:        #F5F8FF;
+  --bg-lavanda:     #F0EEFF;
+  --azul-electrico: #006BFF;
+  --azul-intenso:   #0047FF;
+  --azul-profundo:  #101A55;
+  --violeta:        #7028FF;
+  --morado:         #A100FF;
+  --cian:           #00D9FF;
+  --text-ink:       #101633;
+  --text-muted:     #52617F;
+
+  /* ── Gradientes ──────────────────────────────────── */
+  --grad-marca:     linear-gradient(110deg, #00C6FF 0%, #006BFF 35%, #572BFF 70%, #B000FF 100%);
+  --grad-boton:     linear-gradient(100deg, #007BFF 0%, #174BFF 45%, #A000FF 100%);
+  --grad-deco:      linear-gradient(135deg, #00D9FF, #397BFF, #792BFF, #C000FF);
+}
+
+/* ─── Reset & Base ─────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
@@ -13,23 +36,31 @@ html {
 
 body {
   margin: 0;
-  background: #FFFFFF;
-  color: #101B45;
-  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  background: var(--bg-base);
+  color: var(--text-ink);
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Manrope', sans-serif;
   overflow-x: hidden;
 }
 
-/* ─── Custom Scrollbar ────────────────────────────────────── */
+/* ─── Custom Scrollbar ─────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #F8FAFC; }
-::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.45); border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(37,99,235,0.65); }
+::-webkit-scrollbar-track { background: #F3F6FF; }
+::-webkit-scrollbar-thumb { background: rgba(100,120,180,0.40); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--azul-electrico); }
 
-/* ─── Typography Utils ────────────────────────────────────── */
-.font-display { font-family: 'Inter', sans-serif; }
+/* ─── Typography Utils ─────────────────────────────── */
+.font-display { font-family: 'Inter', 'Manrope', sans-serif; }
 .font-mono    { font-family: 'JetBrains Mono', monospace; }
 
-/* ─── Light Glassmorphism Card Utility ────────────────────── */
+/* ─── High-Contrast Gradient Text ──────────────────── */
+.gradient-text {
+  background: var(--grad-marca);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Light Glassmorphism Card Utility ─────────────── */
 .glass-card {
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(16px) saturate(1.4);
@@ -40,7 +71,19 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-/* ─── Magnetic Button ─────────────────────────────────────── */
+/* ─── Premium Glass Card (Portfolio) ───────────────── */
+.card-glass-premium {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.90);
+  border-radius: 28px;
+  box-shadow:
+    0 20px 60px -16px rgba(16, 27, 69, 0.11),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+}
+
+/* ─── Magnetic Button ──────────────────────────────── */
 .btn-magnetic {
   position: relative;
   display: inline-flex;
@@ -61,7 +104,7 @@ body {
 }
 .btn-magnetic:hover::before { opacity: 1; }
 
-/* ─── Section Fade-Up on Scroll ──────────────────────────── */
+/* ─── Section Fade-Up on Scroll ────────────────────── */
 .reveal {
   opacity: 0;
   transform: translateY(40px);
@@ -73,25 +116,13 @@ body {
   transform: translateY(0);
 }
 
-/* ─── High-Contrast Light Mode Aurora Gradient Text ──────── */
-.gradient-text {
-  background: linear-gradient(135deg, #087BFF 0%, #173BCE 45%, #792BFF 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* ─── Selection ────────────────────────────────────── */
+::selection {
+  background: rgba(37,99,235,0.16);
+  color: #0F172A;
 }
 
-/* ─── Respeta prefers-reduced-motion ─────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* ─── Canvas full-screen background ──────────────────────── */
+/* ─── Canvas full-screen background ────────────────── */
 #liquid-canvas {
   position: fixed;
   top: 0; left: 0;
@@ -101,27 +132,41 @@ body {
   z-index: 0;
 }
 
-/* ─── Selection ───────────────────────────────────────────── */
-::selection {
-  background: rgba(37,99,235,0.16);
-  color: #0F172A;
-}
+/* ═══════════════════════════════════════════════════════
+   KEYFRAME ANIMATIONS
+   ═══════════════════════════════════════════════════════ */
 
-/* ─── Floating Crystal Cube Animation ────────────────────── */
 @keyframes floatCube {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
   33%       { transform: translateY(-16px) rotate(4deg); }
   66%       { transform: translateY(-8px) rotate(-3deg); }
 }
 
-/* ─── Portfolio Section F4F7FE card glass ───────────────── */
-.card-glass-premium {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  border: 1.5px solid rgba(255, 255, 255, 0.90);
-  border-radius: 28px;
-  box-shadow:
-    0 20px 60px -16px rgba(16, 27, 69, 0.11),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50%      { transform: translateY(-18px) rotate(var(--rot, 0deg)); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%      { opacity: 0.85; transform: scale(1.06); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* ─── Respeta prefers-reduced-motion ───────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

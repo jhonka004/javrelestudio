@@ -141,7 +141,6 @@ export default function PortfolioSection() {
     <section
       id="portfolio"
       className="relative py-24 sm:py-32 px-4 sm:px-6 overflow-hidden"
-      style={{ background: '#F4F7FE' }}
     >
       {/* Background blobs */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
