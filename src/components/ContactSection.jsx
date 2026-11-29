@@ -99,7 +99,7 @@ export default function ContactSection() {
     )
   }
 
-  const waUrl = `https://wa.me/573001234567?text=${buildWAMsg()}`
+  const waUrl = `https://wa.me/573122174851?text=${buildWAMsg()}`
 
   return (
     <section id="contact" className="relative py-28 px-4 sm:px-6 overflow-hidden">

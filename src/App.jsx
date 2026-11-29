@@ -17,6 +17,7 @@ const ServicesSection      = lazy(() => import('./components/ServicesSection'))
 const InteractiveLabBanner = lazy(() => import('./components/InteractiveLabBanner'))
 const ContactSection       = lazy(() => import('./components/ContactSection'))
 const Footer               = lazy(() => import('./components/Footer'))
+const AiChatWidget         = lazy(() => import('./components/AiChatWidget'))
 
 export default function App() {
   const [idleReady, setIdleReady] = useState(false)
@@ -126,6 +127,12 @@ export default function App() {
           <Footer />
         </Suspense>
       </div>
+
+      {idleReady && (
+        <Suspense fallback={null}>
+          <AiChatWidget />
+        </Suspense>
+      )}
     </>
   )
 }

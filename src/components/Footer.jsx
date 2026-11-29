@@ -30,7 +30,7 @@ export default function Footer() {
         <div className="flex items-center gap-4">
           {/* WhatsApp */}
           <a
-            href="https://wa.me/573001234567"
+            href="https://wa.me/573122174851"
             target="_blank"
             rel="noopener noreferrer"
             className="w-8 h-8 rounded-full glass-card flex items-center justify-center text-zinc-400 hover:text-ink transition-all"

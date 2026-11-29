@@ -1,0 +1,283 @@
+/**
+ * AiChatWidget.jsx — Widget flotante de Chat con IA (Gemini API)
+ * Estética Glassmorphism futurista de Javrel Studio (#00D9FF, #006BFF, #7028FF).
+ */
+import { useState, useRef, useEffect } from 'react'
+import { Bot, Sparkles, X, Send, RotateCcw, MessageCircle } from 'lucide-react'
+import { sendMessageToGemini } from '../services/geminiChat'
+
+const QUICK_PROMPTS = [
+  '¿Cuánto cuesta una tienda online?',
+  'Info sobre ComercIA POS',
+  'Quiero automatizar con IA',
+]
+
+const INITIAL_MESSAGE = {
+  role: 'assistant',
+  text: '¡Hola! 👋 Soy el Asistente Virtual de Javrel Studio.\n\nPuedo asesorarte sobre desarrollo web, e-commerce, sistemas POS/ERP como ComerCIA POS, apps móviles o automatización con IA.\n\n¿Qué proyecto tienes en mente hoy?',
+}
+
+export default function AiChatWidget() {
+  const [open, setOpen]         = useState(false)
+  const [input, setInput]       = useState('')
+  const [loading, setLoading]   = useState(false)
+  const [messages, setMessages] = useState([INITIAL_MESSAGE])
+  const scrollRef = useRef(null)
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    }
+  }, [messages, loading, open])
+
+  const sendPrompt = async (rawText) => {
+    const text = rawText.trim()
+    if (!text || loading) return
+
+    const nextMessages = [...messages, { role: 'user', text }]
+    setMessages(nextMessages)
+    setInput('')
+    setLoading(true)
+
+    try {
+      // Enviar historial sin incluir el saludo inicial estático como turno de modelo si es el primero
+      const historyForApi = nextMessages.slice(1)
+      const reply = await sendMessageToGemini(historyForApi)
+      setMessages(prev => [...prev, { role: 'assistant', text: reply }])
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          text: 'En este momento no pude conectarme con el motor de IA, pero nuestro equipo te atiende de inmediato por WhatsApp al +57 312 217 4851.',
+        },
+      ])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    sendPrompt(input)
+  }
+
+  const resetChat = () => {
+    setMessages([INITIAL_MESSAGE])
+    setInput('')
+  }
+
+  const waUrl = `https://wa.me/573122174851?text=${encodeURIComponent(
+    'Hola Javrel Studio, vengo del Asistente IA y me gustaría cotizar un proyecto.'
+  )}`
+
+  return (
+    <div className="fixed bottom-5 right-4 sm:right-6 z-50 flex flex-col items-end">
+      {/* ── Ventana de chat desplegable ──────────────────────────────────── */}
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Asistente IA de Javrel Studio"
+          className="mb-3 w-[calc(100vw-2rem)] sm:w-[376px] max-h-[78vh] rounded-[28px] overflow-hidden flex flex-col transition-all duration-300"
+          style={{
+            background: 'rgba(245, 248, 255, 0.88)',
+            backdropFilter: 'blur(22px) saturate(1.6)',
+            WebkitBackdropFilter: 'blur(22px) saturate(1.6)',
+            border: '1.5px solid rgba(255, 255, 255, 0.95)',
+            boxShadow:
+              '0 24px 64px -12px rgba(0, 107, 255, 0.28), 0 8px 24px -6px rgba(112, 40, 255, 0.18), inset 0 1px 0 rgba(255,255,255,0.95)',
+          }}
+        >
+          {/* Cabecera */}
+          <div
+            className="px-4 py-3.5 flex items-center justify-between gap-2 border-b border-white/80"
+            style={{
+              background: 'linear-gradient(135deg, rgba(255,255,255,0.92), rgba(240,238,255,0.85))',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative shrink-0">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shadow-md"
+                  style={{
+                    background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)',
+                    boxShadow: 'inset 0 1px 1.5px rgba(255,255,255,0.6), 0 6px 14px -3px rgba(0,107,255,0.45)',
+                  }}
+                >
+                  <span
+                    className="text-white text-sm font-extrabold tracking-tight"
+                    style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                  >
+                    JS
+                  </span>
+                </div>
+                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <h3 className="text-sm font-extrabold text-[#101633] truncate">
+                    Asistente IA · Javrel Studio
+                  </h3>
+                </div>
+                <p className="text-[11px] font-medium text-[#52617F] flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  En línea · Responde al instante
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={resetChat}
+                title="Reiniciar conversación"
+                aria-label="Reiniciar conversación"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[#52617F] hover:text-[#006BFF] hover:bg-white/80 transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                title="Cerrar chat"
+                aria-label="Cerrar chat"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[#52617F] hover:text-[#101633] hover:bg-white/80 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Área de mensajes */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto px-4 py-4 space-y-3 max-h-[340px]"
+          >
+            {messages.map((m, i) => {
+              const isUser = m.role === 'user'
+              return (
+                <div
+                  key={i}
+                  className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-line ${
+                      isUser
+                        ? 'text-white rounded-br-sm shadow-md'
+                        : 'text-[#101633] rounded-bl-sm shadow-sm'
+                    }`}
+                    style={
+                      isUser
+                        ? {
+                            background: 'linear-gradient(135deg, #006BFF 0%, #7028FF 100%)',
+                            boxShadow: '0 6px 18px -4px rgba(0, 107, 255, 0.35)',
+                          }
+                        : {
+                            background: 'rgba(255, 255, 255, 0.92)',
+                            border: '1px solid rgba(255, 255, 255, 0.95)',
+                          }
+                    }
+                  >
+                    {m.text}
+                  </div>
+                </div>
+              )
+            })}
+
+            {loading && (
+              <div className="flex justify-start">
+                <div
+                  className="rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs font-medium text-[#52617F] flex items-center gap-2 shadow-sm"
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.92)',
+                    border: '1px solid rgba(255, 255, 255, 0.95)',
+                  }}
+                >
+                  <span className="flex gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#006BFF] animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#7028FF] animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00D9FF] animate-bounce" style={{ animationDelay: '300ms' }} />
+                  </span>
+                  <span>Escribiendo...</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Chips sugeridos + CTA WhatsApp */}
+          <div className="px-4 pt-2 pb-2 border-t border-white/70 space-y-2 bg-white/40">
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_PROMPTS.map(q => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => sendPrompt(q)}
+                  className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/85 text-[#101633] border border-blue-200/70 hover:border-[#006BFF] hover:text-[#006BFF] transition-colors disabled:opacity-50"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity"
+              style={{ background: 'linear-gradient(100deg, #007BFF 0%, #174BFF 45%, #7028FF 100%)' }}
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Cotizar por WhatsApp (+57 312 217 4851)</span>
+            </a>
+          </div>
+
+          {/* Input */}
+          <form onSubmit={handleSubmit} className="p-3 pt-2 bg-white/60 flex items-center gap-2">
+            <input
+              type="text"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              placeholder="Escribe tu consulta aquí..."
+              disabled={loading}
+              className="flex-1 px-3.5 py-2.5 rounded-full text-xs sm:text-sm text-[#101633] placeholder:text-[#52617F]/70 bg-white/90 border border-blue-200/70 focus:outline-none focus:ring-2 focus:ring-[#006BFF]/30 focus:border-[#006BFF]"
+            />
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              aria-label="Enviar mensaje"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-white shadow-md transition-transform duration-200 hover:scale-105 active:scale-95 disabled:opacity-45 disabled:hover:scale-100 shrink-0"
+              style={{
+                background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)',
+              }}
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ── Botón flotante Glassmorphism ─────────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-label={open ? 'Cerrar Asistente IA' : 'Abrir Asistente IA de Javrel Studio'}
+        className="group relative flex items-center gap-2.5 px-4 py-3.5 rounded-full text-white font-bold text-sm transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.04] active:scale-[0.97]"
+        style={{
+          background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 48%, #7028FF 100%)',
+          boxShadow:
+            'inset 0 1.5px 2px rgba(255, 255, 255, 0.65), 0 12px 30px -5px rgba(0, 107, 255, 0.55), 0 6px 18px -4px rgba(112, 40, 255, 0.45)',
+        }}
+      >
+        <span className="relative flex items-center justify-center">
+          {open ? <X className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
+          {!open && (
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#006BFF]" />
+          )}
+        </span>
+        <span className="hidden sm:inline tracking-tight">Asistente IA</span>
+        {!open && <Sparkles className="w-4 h-4 opacity-90 hidden sm:inline" />}
+      </button>
+    </div>
+  )
+}
