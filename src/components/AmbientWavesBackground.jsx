@@ -1,11 +1,15 @@
 /**
  * AmbientWavesBackground.jsx
- * Global continuous background with organic waves, floating cubes,
- * luminous spheres, and subtle cursor-reactive parallax.
+ * Fondo global continuo con:
+ *  - Ondas orgánicas SVG y esferas luminosas en azul eléctrico, cian y violeta
+ *  - Cubos 3D translúcidos con parallax multicapa reactivo al cursor
+ *  - Rastro ligero en canvas de destellos y partículas luminosas en cian/violeta
+ *  - Respeto estricto a prefers-reduced-motion y optimizado para móviles
  */
 import { useEffect, useRef, useCallback, useState } from 'react'
 
 function CrystalCube3D({ style, colorA = '#3B9BFF', colorB = '#7B2FFF', size = 48 }) {
+  const gid = `cg-${colorA.replace('#', '')}-${colorB.replace('#', '')}-${size}`
   return (
     <div
       className="pointer-events-none absolute select-none"
@@ -14,24 +18,28 @@ function CrystalCube3D({ style, colorA = '#3B9BFF', colorB = '#7B2FFF', size = 4
     >
       <svg viewBox="0 0 48 48" fill="none" width={size} height={size}>
         <defs>
-          <linearGradient id={`cg-${colorA.replace('#','')}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={colorA} stopOpacity="0.75" />
-            <stop offset="100%" stopColor={colorB} stopOpacity="0.5" />
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={colorA} stopOpacity="0.78" />
+            <stop offset="100%" stopColor={colorB} stopOpacity="0.52" />
           </linearGradient>
         </defs>
-        <polygon points="24,4 44,16 24,28 4,16" fill={`url(#cg-${colorA.replace('#','')})`} />
-        <polygon points="4,16 24,28 24,44 4,32" fill={colorA} fillOpacity="0.30" />
-        <polygon points="44,16 24,28 24,44 44,32" fill={colorB} fillOpacity="0.40" />
-        <polygon points="24,4 36,11 24,18 12,11" fill="white" fillOpacity="0.18" />
+        <polygon points="24,4 44,16 24,28 4,16" fill={`url(#${gid})`} />
+        <polygon points="4,16 24,28 24,44 4,32" fill={colorA} fillOpacity="0.32" />
+        <polygon points="44,16 24,28 24,44 44,32" fill={colorB} fillOpacity="0.42" />
+        <polygon points="24,4 36,11 24,18 12,11" fill="white" fillOpacity="0.22" />
       </svg>
     </div>
   )
 }
 
+const SPARKLE_COLORS = ['#00D9FF', '#006BFF', '#7028FF', '#A100FF']
+
 export default function AmbientWavesBackground() {
-  const layerRef = useRef(null)
-  const rafRef = useRef(0)
-  const mouseRef = useRef({ x: 0.5, y: 0.5 })
+  const wavesLayerRef = useRef(null)
+  const cubesLayerRef = useRef(null)
+  const canvasRef     = useRef(null)
+  const rafRef        = useRef(0)
+  const mouseRef      = useRef({ x: 0.5, y: 0.5, px: -999, py: -999, moved: false })
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
@@ -43,10 +51,11 @@ export default function AmbientWavesBackground() {
   }, [])
 
   const handleMouseMove = useCallback((e) => {
-    mouseRef.current = {
-      x: e.clientX / window.innerWidth,
-      y: e.clientY / window.innerHeight,
-    }
+    mouseRef.current.x = e.clientX / (window.innerWidth || 1)
+    mouseRef.current.y = e.clientY / (window.innerHeight || 1)
+    mouseRef.current.px = e.clientX
+    mouseRef.current.py = e.clientY
+    mouseRef.current.moved = true
   }, [])
 
   useEffect(() => {
@@ -54,22 +63,122 @@ export default function AmbientWavesBackground() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (prefersReduced) return
 
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    const particles = []
+    let lastSpawn = 0
+    let smoothX = 0.5
+    let smoothY = 0.5
+
+    const resize = () => {
+      if (!canvas) return
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = window.innerWidth * dpr
+      canvas.height = window.innerHeight * dpr
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    resize()
+    window.addEventListener('resize', resize, { passive: true })
     window.addEventListener('mousemove', handleMouseMove, { passive: true })
 
-    const tick = () => {
-      const el = layerRef.current
-      if (el) {
-        const { x, y } = mouseRef.current
-        const ox = (x - 0.5) * 20
-        const oy = (y - 0.5) * 14
-        el.style.setProperty('--px', `${ox.toFixed(1)}px`)
-        el.style.setProperty('--py', `${oy.toFixed(1)}px`)
+    const tick = (now) => {
+      const m = mouseRef.current
+      smoothX += (m.x - smoothX) * 0.08
+      smoothY += (m.y - smoothY) * 0.08
+
+      // Parallax capa 1 (ondas y esferas)
+      if (wavesLayerRef.current) {
+        const ox = (smoothX - 0.5) * 24
+        const oy = (smoothY - 0.5) * 18
+        wavesLayerRef.current.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0)`
       }
+
+      // Parallax capa 2 (cubos 3D con mayor profundidad)
+      if (cubesLayerRef.current) {
+        const cx = (smoothX - 0.5) * -38
+        const cy = (smoothY - 0.5) * -28
+        cubesLayerRef.current.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`
+      }
+
+      // Rastro de destellos y partículas luminosas al mover el cursor
+      if (ctx && canvas) {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+
+        if (m.moved && now - lastSpawn > 28 && particles.length < 44) {
+          lastSpawn = now
+          m.moved = false
+          const count = 2
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2
+            const speed = 0.35 + Math.random() * 0.85
+            particles.push({
+              x: m.px + (Math.random() - 0.5) * 10,
+              y: m.py + (Math.random() - 0.5) * 10,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.25,
+              r: 1.6 + Math.random() * 2.6,
+              alpha: 0.72,
+              decay: 0.016 + Math.random() * 0.014,
+              color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
+              isStar: Math.random() > 0.55,
+            })
+          }
+        }
+
+        // Halo sutil siguiendo el puntero
+        if (m.px > 0 && m.py > 0) {
+          const halo = ctx.createRadialGradient(m.px, m.py, 0, m.px, m.py, 90)
+          halo.addColorStop(0, 'rgba(0, 217, 255, 0.09)')
+          halo.addColorStop(0.5, 'rgba(112, 40, 255, 0.05)')
+          halo.addColorStop(1, 'rgba(0, 107, 255, 0)')
+          ctx.fillStyle = halo
+          ctx.beginPath()
+          ctx.arc(m.px, m.py, 90, 0, Math.PI * 2)
+          ctx.fill()
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i]
+          p.x += p.vx
+          p.y += p.vy
+          p.alpha -= p.decay
+          if (p.alpha <= 0) {
+            particles.splice(i, 1)
+            continue
+          }
+
+          ctx.save()
+          ctx.globalAlpha = p.alpha
+          ctx.fillStyle = p.color
+          ctx.shadowBlur = 10
+          ctx.shadowColor = p.color
+
+          if (p.isStar) {
+            // Destello en cruz de 4 puntas
+            const s = p.r * 2.1
+            ctx.beginPath()
+            ctx.moveTo(p.x, p.y - s)
+            ctx.quadraticCurveTo(p.x, p.y, p.x + s, p.y)
+            ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + s)
+            ctx.quadraticCurveTo(p.x, p.y, p.x - s, p.y)
+            ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - s)
+            ctx.fill()
+          } else {
+            ctx.beginPath()
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          ctx.restore()
+        }
+      }
+
       rafRef.current = requestAnimationFrame(tick)
     }
+
     rafRef.current = requestAnimationFrame(tick)
 
     return () => {
+      window.removeEventListener('resize', resize)
       window.removeEventListener('mousemove', handleMouseMove)
       cancelAnimationFrame(rafRef.current)
     }
@@ -81,7 +190,7 @@ export default function AmbientWavesBackground() {
       style={{ zIndex: 0 }}
       aria-hidden
     >
-      {/* Base gradient */}
+      {/* Lienzo base lavanda/blanco azulado */}
       <div
         className="absolute inset-0"
         style={{
@@ -89,19 +198,14 @@ export default function AmbientWavesBackground() {
         }}
       />
 
-      {/* Reactive layer */}
+      {/* Capa 1: Ondas SVG y esferas luminosas con parallax */}
       <div
-        ref={layerRef}
-        className="absolute inset-0 transition-transform duration-[1200ms] ease-out"
-        style={{
-          '--px': '0px',
-          '--py': '0px',
-          transform: 'translate(var(--px), var(--py))',
-          willChange: 'transform',
-        }}
+        ref={wavesLayerRef}
+        className="absolute -inset-6"
+        style={{ willChange: 'transform' }}
       >
-        {/* Left wave SVG */}
-        <svg className="absolute left-0 top-[15%] w-[380px] h-[700px] opacity-50" viewBox="0 0 380 700" fill="none">
+        {/* Onda izquierda */}
+        <svg className="absolute left-0 top-[15%] w-[380px] h-[700px] opacity-55" viewBox="0 0 380 700" fill="none">
           <path d="M-80 0 Q 140 120 40 350 Q -60 580 100 700 L -80 700 Z" fill="url(#wvl)" />
           <defs>
             <linearGradient id="wvl" x1="0" y1="0" x2="0.6" y2="1">
@@ -112,8 +216,8 @@ export default function AmbientWavesBackground() {
           </defs>
         </svg>
 
-        {/* Right wave SVG */}
-        <svg className="absolute right-0 top-[25%] w-[360px] h-[650px] opacity-45" viewBox="0 0 360 650" fill="none">
+        {/* Onda derecha */}
+        <svg className="absolute right-0 top-[25%] w-[360px] h-[650px] opacity-50" viewBox="0 0 360 650" fill="none">
           <path d="M440 0 Q 220 130 310 325 Q 400 520 200 650 L 440 650 Z" fill="url(#wvr)" />
           <defs>
             <linearGradient id="wvr" x1="1" y1="0" x2="0.4" y2="1">
@@ -124,8 +228,8 @@ export default function AmbientWavesBackground() {
           </defs>
         </svg>
 
-        {/* Bottom wave */}
-        <svg className="absolute bottom-0 left-0 w-full h-[300px] opacity-40" viewBox="0 0 1440 300" fill="none" preserveAspectRatio="none">
+        {/* Onda inferior */}
+        <svg className="absolute bottom-0 left-0 w-full h-[300px] opacity-45" viewBox="0 0 1440 300" fill="none" preserveAspectRatio="none">
           <path d="M0 200 Q360 80 720 180 Q1080 280 1440 140 L1440 300 L0 300 Z" fill="url(#wvb)" />
           <defs>
             <linearGradient id="wvb" x1="0" y1="0" x2="1" y2="0.5">
@@ -136,30 +240,44 @@ export default function AmbientWavesBackground() {
           </defs>
         </svg>
 
-        {/* Luminous blurred spheres */}
-        <div className="absolute top-[8%] left-[10%] w-[320px] h-[320px] rounded-full opacity-20"
+        {/* Esferas luminosas desenfocadas */}
+        <div className="absolute top-[8%] left-[10%] w-[320px] h-[320px] rounded-full opacity-22"
           style={{ background: 'radial-gradient(circle, #00D9FF, transparent 70%)', filter: 'blur(80px)' }} />
-        <div className="absolute top-[45%] right-[5%] w-[280px] h-[280px] rounded-full opacity-18"
+        <div className="absolute top-[45%] right-[5%] w-[280px] h-[280px] rounded-full opacity-20"
           style={{ background: 'radial-gradient(circle, #7028FF, transparent 70%)', filter: 'blur(90px)' }} />
-        <div className="absolute bottom-[15%] left-[20%] w-[250px] h-[250px] rounded-full opacity-15"
+        <div className="absolute bottom-[15%] left-[20%] w-[250px] h-[250px] rounded-full opacity-16"
           style={{ background: 'radial-gradient(circle, #006BFF, transparent 65%)', filter: 'blur(70px)' }} />
-        <div className="absolute top-[70%] right-[30%] w-[200px] h-[200px] rounded-full opacity-12"
+        <div className="absolute top-[70%] right-[30%] w-[200px] h-[200px] rounded-full opacity-14"
           style={{ background: 'radial-gradient(circle, #A100FF, transparent 65%)', filter: 'blur(60px)' }} />
       </div>
 
-      {/* Floating crystal cubes (not affected by mouse) */}
-      <CrystalCube3D style={{ top: '6%', left: '4%', animation: 'floatCube 8s ease-in-out infinite' }} colorA="#00D9FF" colorB="#006BFF" size={42} />
-      <CrystalCube3D style={{ top: '12%', right: '6%', animation: 'floatCube 7s ease-in-out 1.2s infinite' }} colorA="#7028FF" colorB="#A100FF" size={34} />
-      <CrystalCube3D style={{ top: '38%', left: '2%', animation: 'floatCube 9s ease-in-out 2s infinite' }} colorA="#006BFF" colorB="#00D9FF" size={30} />
-      <CrystalCube3D style={{ top: '55%', right: '3%', animation: 'floatCube 7.5s ease-in-out 0.8s infinite' }} colorA="#A100FF" colorB="#7028FF" size={38} />
-      <CrystalCube3D style={{ bottom: '18%', left: '6%', animation: 'floatCube 8.5s ease-in-out 3s infinite' }} colorA="#00D9FF" colorB="#7028FF" size={28} />
-      <CrystalCube3D style={{ bottom: '10%', right: '8%', animation: 'floatCube 7s ease-in-out 1.5s infinite' }} colorA="#006BFF" colorB="#A100FF" size={36} />
+      {/* Capa 2: Cubos 3D translúcidos con parallax invertido */}
+      <div
+        ref={cubesLayerRef}
+        className="absolute -inset-6"
+        style={{ willChange: 'transform' }}
+      >
+        <CrystalCube3D style={{ top: '6%', left: '4%', animation: 'floatCube 8s ease-in-out infinite' }} colorA="#00D9FF" colorB="#006BFF" size={44} />
+        <CrystalCube3D style={{ top: '12%', right: '6%', animation: 'floatCube 7s ease-in-out 1.2s infinite' }} colorA="#7028FF" colorB="#A100FF" size={36} />
+        <CrystalCube3D style={{ top: '38%', left: '2%', animation: 'floatCube 9s ease-in-out 2s infinite' }} colorA="#006BFF" colorB="#00D9FF" size={32} />
+        <CrystalCube3D style={{ top: '55%', right: '3%', animation: 'floatCube 7.5s ease-in-out 0.8s infinite' }} colorA="#A100FF" colorB="#7028FF" size={40} />
+        <CrystalCube3D style={{ bottom: '18%', left: '6%', animation: 'floatCube 8.5s ease-in-out 3s infinite' }} colorA="#00D9FF" colorB="#7028FF" size={30} />
+        <CrystalCube3D style={{ bottom: '10%', right: '8%', animation: 'floatCube 7s ease-in-out 1.5s infinite' }} colorA="#006BFF" colorB="#A100FF" size={38} />
+      </div>
 
-      {/* Micro-dot mesh in corners */}
-      <div className="absolute top-20 right-10 opacity-[0.08]"
+      {/* Mallas de micro-puntos en esquinas */}
+      <div className="absolute top-20 right-10 opacity-[0.09]"
         style={{ backgroundImage: 'radial-gradient(circle, #006BFF 1px, transparent 1px)', backgroundSize: '18px 18px', width: '180px', height: '180px' }} />
-      <div className="absolute bottom-32 left-8 opacity-[0.06]"
+      <div className="absolute bottom-32 left-8 opacity-[0.07]"
         style={{ backgroundImage: 'radial-gradient(circle, #7028FF 1px, transparent 1px)', backgroundSize: '20px 20px', width: '160px', height: '160px' }} />
+
+      {/* Capa 3: Canvas de destellos siguiendo el puntero */}
+      {!isMobile && (
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
+      )}
     </div>
   )
 }
