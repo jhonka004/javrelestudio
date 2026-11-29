@@ -18,6 +18,7 @@ const InteractiveLabBanner = lazy(() => import('./components/InteractiveLabBanne
 const ContactSection       = lazy(() => import('./components/ContactSection'))
 const Footer               = lazy(() => import('./components/Footer'))
 const AiChatWidget         = lazy(() => import('./components/AiChatWidget'))
+const FloatingWhatsAppButton = lazy(() => import('./components/FloatingWhatsAppButton'))
 
 function LazyLabViewport() {
   const hostRef = useRef(null)
@@ -174,6 +175,7 @@ export default function App() {
       {idleReady && (
         <Suspense fallback={null}>
           <AiChatWidget />
+          <FloatingWhatsAppButton />
         </Suspense>
       )}
     </>

@@ -4,8 +4,14 @@
  * - Realiza fallback automático a VITE_GEMINI_API_KEY_BACKUP ante error 429 o fallo de red
  */
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+// Try multiple model names with automatic fallback
+const GEMINI_MODELS = [
+  'gemini-2.5-flash-lite',    // Lightweight & broadly available
+  'gemini-2.5-flash',         // May work for existing users
+  'gemini-flash-latest',      // Alias to latest flash
+]
+
+const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 
 const SYSTEM_INSTRUCTION = `Actúa como experto en ventas de Javrel Studio, agencia de desarrollo web, software, aplicaciones móviles, sistemas empresariales (CRM, ERP, POS) y herramientas de marketing visual ubicada en Popayán, Colombia. El ingeniero de soporte principal es Jhon Alexander Vásquez Revelo.
 
@@ -30,34 +36,49 @@ Reglas de respuesta:
 - Cierra SIEMPRE con un llamado a la acción claro para concretar la venta o cotizar directamente por WhatsApp al +57 312 217 4851 (con soporte directo de nuestro equipo e ingeniero Jhon Alexander Vásquez Revelo).`
 
 async function callGeminiWithKey(apiKey, contents) {
-  const res = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: SYSTEM_INSTRUCTION }],
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 512,
-      },
-    }),
-  })
+  let lastError = null
 
-  if (!res.ok) {
-    const errBody = await res.text().catch(() => '')
-    const error = new Error(`Gemini HTTP ${res.status}: ${errBody}`)
-    error.status = res.status
-    throw error
+  for (const model of GEMINI_MODELS) {
+    const url = `${GEMINI_BASE}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: SYSTEM_INSTRUCTION }],
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 512,
+          },
+        }),
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
+        if (!text) throw new Error('Respuesta vacía de Gemini')
+        return text
+      }
+
+      const errBody = await res.text().catch(() => '')
+      const error = new Error(`Gemini HTTP ${res.status} (${model}): ${errBody}`)
+      error.status = res.status
+      lastError = error
+
+      // If 404 or 503, try next model; otherwise throw
+      if (res.status === 404 || res.status === 503) continue
+      throw error
+    } catch (err) {
+      lastError = err
+      if (err?.status === 404 || err?.status === 503) continue
+      throw err
+    }
   }
 
-  const data = await res.json()
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
-  if (!text) {
-    throw new Error('Respuesta vacía de Gemini')
-  }
-  return text
+  throw lastError || new Error('No se pudo conectar con ningún modelo de Gemini')
 }
 
 /**

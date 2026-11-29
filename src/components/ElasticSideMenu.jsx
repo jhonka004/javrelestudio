@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowUp, ArrowDown } from 'lucide-react'
+// 3-line hamburger icon (original design)
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -214,14 +214,9 @@ export default function ElasticSideMenu() {
         style={{ top: '45%', touchAction: 'none' }}
         className="group pointer-events-auto absolute right-2 w-11 h-11 rounded-full bg-white/95 backdrop-blur-md text-[#101633] shadow-[0_10px_25px_-5px_rgba(0,107,255,0.35)] border border-blue-200/80 flex flex-col items-center justify-center hover:scale-110 hover:text-[#006BFF] hover:border-[#006BFF]/50 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing"
       >
-        {isScrolledDown ? (
-          <ArrowUp className="w-4 h-4 transition-transform duration-200 group-hover:-translate-y-0.5" strokeWidth={2.4} />
-        ) : (
-          <ArrowDown className="w-4 h-4 transition-transform duration-200 group-hover:translate-y-0.5" strokeWidth={2.4} />
-        )}
-        <span className="text-[8px] font-mono font-bold leading-none mt-0.5 opacity-75">
-          {isScrolledDown ? 'TOP' : 'IR'}
-        </span>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" className="transition-transform duration-200 group-hover:scale-110">
+          <path d="M3 5.5h12M3 9h12M3 12.5h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
       </button>
     </aside>
   )

@@ -1,9 +1,11 @@
 /**
  * AiChatWidget.jsx — Widget flotante de Chat con IA (Gemini API)
+ * + Entrada por voz (STT con SpeechRecognition, es-CO/es-ES)
+ * + Salida por voz (TTS con SpeechSynthesis, anti-duplication)
  * Estética Glassmorphism futurista de Javrel Studio (#00D9FF, #006BFF, #7028FF).
  */
-import { useState, useRef, useEffect } from 'react'
-import { Bot, Sparkles, X, Send, RotateCcw, MessageCircle } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { Bot, Sparkles, X, Send, RotateCcw, MessageCircle, Mic, MicOff, Volume2, VolumeX } from 'lucide-react'
 import { sendMessageToGemini } from '../services/geminiChat'
 
 const QUICK_PROMPTS = [
@@ -17,12 +19,21 @@ const INITIAL_MESSAGE = {
   text: '¡Hola! 👋 Soy el asesor comercial de Javrel Studio (Popayán, Colombia).\n\nTe cotizo al instante en pesos colombianos: páginas informativas desde $500.000 COP, tiendas virtuales con carrito desde $1.200.000 COP y desarrollos a medida (CRM, ERP, IA, apps y videojuegos), con vistas previas y modo administrador publicitario.\n\n¿Qué solución te gustaría cotizar hoy?',
 }
 
+// Check for Speech Recognition support
+const SpeechRecognition = typeof window !== 'undefined'
+  ? window.SpeechRecognition || window.webkitSpeechRecognition
+  : null
+
 export default function AiChatWidget() {
-  const [open, setOpen]         = useState(false)
-  const [input, setInput]       = useState('')
-  const [loading, setLoading]   = useState(false)
-  const [messages, setMessages] = useState([INITIAL_MESSAGE])
-  const scrollRef = useRef(null)
+  const [open, setOpen]           = useState(false)
+  const [input, setInput]         = useState('')
+  const [loading, setLoading]     = useState(false)
+  const [messages, setMessages]   = useState([INITIAL_MESSAGE])
+  const [listening, setListening] = useState(false)
+  const [ttsEnabled, setTtsEnabled] = useState(true)
+  const scrollRef    = useRef(null)
+  const recognRef    = useRef(null)
+  const speakingRef  = useRef(false)
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -30,9 +41,88 @@ export default function AiChatWidget() {
     }
   }, [messages, loading, open])
 
-  const sendPrompt = async (rawText) => {
+  // Cleanup TTS & STT on unmount
+  useEffect(() => {
+    return () => {
+      cancelSpeech()
+      if (recognRef.current) {
+        try { recognRef.current.abort() } catch {}
+      }
+    }
+  }, [])
+
+  // ── TTS (Text-to-Speech) ─────────────────────────────────────────
+  const cancelSpeech = useCallback(() => {
+    speakingRef.current = false
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel()
+    }
+  }, [])
+
+  const speak = useCallback((text) => {
+    if (!ttsEnabled || typeof window === 'undefined' || !window.speechSynthesis) return
+    // Anti-duplication: always cancel before new utterance
+    window.speechSynthesis.cancel()
+    speakingRef.current = true
+
+    const utter = new SpeechSynthesisUtterance(text)
+    utter.lang = 'es-CO'
+    utter.rate = 1.05
+    utter.pitch = 1.0
+
+    // Try to find a Spanish voice
+    const voices = window.speechSynthesis.getVoices()
+    const esVoice = voices.find(v => v.lang.startsWith('es'))
+    if (esVoice) utter.voice = esVoice
+
+    utter.onend = () => { speakingRef.current = false }
+    utter.onerror = () => { speakingRef.current = false }
+
+    window.speechSynthesis.speak(utter)
+  }, [ttsEnabled])
+
+  // ── STT (Speech-to-Text) ─────────────────────────────────────────
+  const toggleMic = useCallback(() => {
+    if (!SpeechRecognition) return
+
+    if (listening) {
+      recognRef.current?.stop()
+      setListening(false)
+      return
+    }
+
+    const recog = new SpeechRecognition()
+    recog.lang = 'es-CO'
+    recog.interimResults = false
+    recog.maxAlternatives = 1
+    recog.continuous = false
+
+    recog.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim()
+      if (transcript) {
+        setInput(transcript)
+        // Auto-send after recognition
+        setTimeout(() => {
+          sendPromptDirect(transcript)
+        }, 100)
+      }
+    }
+
+    recog.onerror = () => setListening(false)
+    recog.onend = () => setListening(false)
+
+    recognRef.current = recog
+    recog.start()
+    setListening(true)
+  }, [listening])
+
+  // ── Send message ─────────────────────────────────────────────────
+  const sendPromptDirect = async (rawText) => {
     const text = rawText.trim()
-    if (!text || loading) return
+    if (!text) return
+
+    // Cancel any ongoing speech before new message
+    cancelSpeech()
 
     const nextMessages = [...messages, { role: 'user', text }]
     setMessages(nextMessages)
@@ -40,21 +130,23 @@ export default function AiChatWidget() {
     setLoading(true)
 
     try {
-      // Enviar historial sin incluir el saludo inicial estático como turno de modelo si es el primero
       const historyForApi = nextMessages.slice(1)
       const reply = await sendMessageToGemini(historyForApi)
       setMessages(prev => [...prev, { role: 'assistant', text: reply }])
+      // Speak the response
+      speak(reply)
     } catch {
-      setMessages(prev => [
-        ...prev,
-        {
-          role: 'assistant',
-          text: 'En este momento no pude conectarme con el motor de IA, pero nuestro equipo te atiende de inmediato por WhatsApp al +57 312 217 4851.',
-        },
-      ])
+      const fallbackMsg = 'En este momento no pude conectarme con el motor de IA, pero nuestro equipo te atiende de inmediato por WhatsApp al +57 312 217 4851.'
+      setMessages(prev => [...prev, { role: 'assistant', text: fallbackMsg }])
     } finally {
       setLoading(false)
     }
+  }
+
+  const sendPrompt = async (rawText) => {
+    const text = rawText.trim()
+    if (!text || loading) return
+    await sendPromptDirect(text)
   }
 
   const handleSubmit = (e) => {
@@ -63,8 +155,14 @@ export default function AiChatWidget() {
   }
 
   const resetChat = () => {
+    cancelSpeech()
     setMessages([INITIAL_MESSAGE])
     setInput('')
+  }
+
+  const toggleTts = () => {
+    if (ttsEnabled) cancelSpeech()
+    setTtsEnabled(v => !v)
   }
 
   const waUrl = `https://wa.me/573122174851?text=${encodeURIComponent(
@@ -127,6 +225,20 @@ export default function AiChatWidget() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              {/* TTS toggle */}
+              <button
+                type="button"
+                onClick={toggleTts}
+                title={ttsEnabled ? 'Silenciar voz' : 'Activar voz'}
+                aria-label={ttsEnabled ? 'Silenciar voz del asistente' : 'Activar voz del asistente'}
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                  ttsEnabled
+                    ? 'text-[#006BFF] hover:bg-blue-50/80'
+                    : 'text-[#52617F] hover:bg-white/80'
+                }`}
+              >
+                {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
               <button
                 type="button"
                 onClick={resetChat}
@@ -232,7 +344,7 @@ export default function AiChatWidget() {
             </a>
           </div>
 
-          {/* Input */}
+          {/* Input + Mic */}
           <form onSubmit={handleSubmit} className="p-3 pt-2 bg-white/60 flex items-center gap-2">
             <input
               type="text"
@@ -242,6 +354,23 @@ export default function AiChatWidget() {
               disabled={loading}
               className="flex-1 px-3.5 py-2.5 rounded-full text-xs sm:text-sm text-[#101633] placeholder:text-[#52617F]/70 bg-white/90 border border-blue-200/70 focus:outline-none focus:ring-2 focus:ring-[#006BFF]/30 focus:border-[#006BFF]"
             />
+            {/* Mic button */}
+            {SpeechRecognition && (
+              <button
+                type="button"
+                onClick={toggleMic}
+                disabled={loading}
+                aria-label={listening ? 'Detener micrófono' : 'Activar micrófono'}
+                title={listening ? 'Detener micrófono' : 'Hablar'}
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 ${
+                  listening
+                    ? 'bg-red-500 text-white shadow-md animate-pulse'
+                    : 'bg-white/90 text-[#52617F] border border-blue-200/70 hover:text-[#006BFF] hover:border-[#006BFF]/50'
+                } disabled:opacity-45`}
+              >
+                {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              </button>
+            )}
             <button
               type="submit"
               disabled={loading || !input.trim()}

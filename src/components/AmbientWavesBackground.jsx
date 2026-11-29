@@ -33,6 +33,51 @@ function CrystalCube3D({ style, colorA = '#3B9BFF', colorB = '#7B2FFF', size = 4
 }
 
 const SPARKLE_COLORS = ['#00D9FF', '#006BFF', '#7028FF', '#A100FF']
+const NODE_COLORS = ['rgba(0,217,255,0.35)', 'rgba(0,107,255,0.3)', 'rgba(112,40,255,0.25)', 'rgba(161,0,255,0.2)']
+
+// Persistent floating nodes that drift and connect
+function createFloatingNodes(count) {
+  const nodes = []
+  for (let i = 0; i < count; i++) {
+    nodes.push({
+      x: Math.random() * 1920,
+      y: Math.random() * 1080,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.25,
+      r: 2 + Math.random() * 3,
+      color: NODE_COLORS[Math.floor(Math.random() * NODE_COLORS.length)],
+      baseAlpha: 0.2 + Math.random() * 0.3,
+    })
+  }
+  return nodes
+}
+
+// Ripple object
+function createRipple(x, y) {
+  return {
+    x, y,
+    radius: 0,
+    maxRadius: 60 + Math.random() * 50,
+    alpha: 0.25,
+    speed: 0.8 + Math.random() * 0.6,
+    color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
+  }
+}
+
+// Bubble object
+function createBubble(x, y) {
+  return {
+    x: x + (Math.random() - 0.5) * 60,
+    y: y || (Math.random() * (window.innerHeight || 900)),
+    r: 4 + Math.random() * 12,
+    vy: -(0.15 + Math.random() * 0.35),
+    vx: (Math.random() - 0.5) * 0.2,
+    alpha: 0.12 + Math.random() * 0.18,
+    color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 0.02 + Math.random() * 0.02,
+  }
+}
 
 export default function AmbientWavesBackground() {
   const wavesLayerRef = useRef(null)
@@ -66,10 +111,16 @@ export default function AmbientWavesBackground() {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     const particles = []
+    const ripples = []
+    const bubbles = []
+    const nodes = createFloatingNodes(18)
     let lastSpawn = 0
+    let lastRipple = 0
+    let lastBubble = 0
     let smoothX = 0.5
     let smoothY = 0.5
     let loopActive = false
+    let frameCount = 0
 
     const resize = () => {
       if (!canvas) return
@@ -95,9 +146,12 @@ export default function AmbientWavesBackground() {
     window.addEventListener('mousemove', onMove, { passive: true })
 
     function tick(now) {
+      frameCount++
       const m = mouseRef.current
       smoothX += (m.x - smoothX) * 0.08
       smoothY += (m.y - smoothY) * 0.08
+      const W = window.innerWidth
+      const H = window.innerHeight
 
       // Parallax capa 1 (ondas y esferas)
       if (wavesLayerRef.current) {
@@ -113,15 +167,118 @@ export default function AmbientWavesBackground() {
         cubesLayerRef.current.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`
       }
 
-      // Rastro de destellos y partículas luminosas al mover el cursor
+      // Canvas effects
       if (ctx && canvas) {
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+        ctx.clearRect(0, 0, W, H)
 
-        if (m.moved && now - lastSpawn > 28 && particles.length < 44) {
+        // ── 1. Floating connected nodes ──────────────────────────
+        for (const n of nodes) {
+          n.x += n.vx
+          n.y += n.vy
+          if (n.x < 0 || n.x > W) n.vx *= -1
+          if (n.y < 0 || n.y > H) n.vy *= -1
+          n.x = Math.max(0, Math.min(W, n.x))
+          n.y = Math.max(0, Math.min(H, n.y))
+        }
+
+        // Draw connections between nearby nodes
+        ctx.lineWidth = 0.5
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const dx = nodes[i].x - nodes[j].x
+            const dy = nodes[i].y - nodes[j].y
+            const dist = Math.sqrt(dx * dx + dy * dy)
+            if (dist < 180) {
+              const alpha = (1 - dist / 180) * 0.12
+              ctx.strokeStyle = `rgba(0, 107, 255, ${alpha})`
+              ctx.beginPath()
+              ctx.moveTo(nodes[i].x, nodes[i].y)
+              ctx.lineTo(nodes[j].x, nodes[j].y)
+              ctx.stroke()
+            }
+          }
+        }
+
+        // Draw nodes
+        for (const n of nodes) {
+          ctx.save()
+          ctx.globalAlpha = n.baseAlpha + Math.sin(frameCount * 0.015 + n.x) * 0.08
+          ctx.fillStyle = n.color
+          ctx.shadowBlur = 6
+          ctx.shadowColor = n.color
+          ctx.beginPath()
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
+
+        // ── 2. Ripples from cursor ───────────────────────────────
+        if (m.moved && now - lastRipple > 350 && ripples.length < 6) {
+          lastRipple = now
+          ripples.push(createRipple(m.px, m.py))
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i]
+          r.radius += r.speed
+          r.alpha -= 0.004
+          if (r.alpha <= 0 || r.radius >= r.maxRadius) {
+            ripples.splice(i, 1)
+            continue
+          }
+          ctx.save()
+          ctx.globalAlpha = r.alpha
+          ctx.strokeStyle = r.color
+          ctx.lineWidth = 1.2
+          ctx.beginPath()
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2)
+          ctx.stroke()
+          ctx.restore()
+        }
+
+        // ── 3. Translucent bubbles floating up ───────────────────
+        if (m.moved && now - lastBubble > 600 && bubbles.length < 10) {
+          lastBubble = now
+          bubbles.push(createBubble(m.px, m.py))
+        }
+        // Also spawn ambient bubbles occasionally
+        if (frameCount % 90 === 0 && bubbles.length < 12) {
+          bubbles.push(createBubble(Math.random() * W, H + 20))
+        }
+
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i]
+          b.wobble += b.wobbleSpeed
+          b.x += b.vx + Math.sin(b.wobble) * 0.3
+          b.y += b.vy
+          b.alpha -= 0.001
+
+          if (b.y < -b.r * 2 || b.alpha <= 0) {
+            bubbles.splice(i, 1)
+            continue
+          }
+
+          ctx.save()
+          ctx.globalAlpha = b.alpha
+          ctx.strokeStyle = b.color
+          ctx.lineWidth = 0.8
+          ctx.beginPath()
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)
+          ctx.stroke()
+          // Inner highlight
+          const hl = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 0, b.x, b.y, b.r)
+          hl.addColorStop(0, `rgba(255, 255, 255, ${b.alpha * 0.5})`)
+          hl.addColorStop(1, 'transparent')
+          ctx.fillStyle = hl
+          ctx.fill()
+          ctx.restore()
+        }
+
+        // ── 4. Sparkle trail from cursor (existing + micro-sparks) ──
+        if (m.moved && now - lastSpawn > 28 && particles.length < 50) {
           lastSpawn = now
           m.moved = false
-          const count = 2
-          for (let i = 0; i < count; i++) {
+          for (let i = 0; i < 3; i++) {
             const angle = Math.random() * Math.PI * 2
             const speed = 0.35 + Math.random() * 0.85
             particles.push({
@@ -129,24 +286,24 @@ export default function AmbientWavesBackground() {
               y: m.py + (Math.random() - 0.5) * 10,
               vx: Math.cos(angle) * speed,
               vy: Math.sin(angle) * speed - 0.25,
-              r: 1.6 + Math.random() * 2.6,
+              r: 1.4 + Math.random() * 2.4,
               alpha: 0.72,
               decay: 0.016 + Math.random() * 0.014,
               color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
-              isStar: Math.random() > 0.55,
+              isStar: Math.random() > 0.5,
             })
           }
         }
 
         // Halo sutil siguiendo el puntero
-        if (m.px > 0 && m.py > 0 && particles.length > 0) {
-          const halo = ctx.createRadialGradient(m.px, m.py, 0, m.px, m.py, 90)
-          halo.addColorStop(0, 'rgba(0, 217, 255, 0.09)')
-          halo.addColorStop(0.5, 'rgba(112, 40, 255, 0.05)')
+        if (m.px > 0 && m.py > 0 && (particles.length > 0 || ripples.length > 0)) {
+          const halo = ctx.createRadialGradient(m.px, m.py, 0, m.px, m.py, 100)
+          halo.addColorStop(0, 'rgba(0, 217, 255, 0.07)')
+          halo.addColorStop(0.5, 'rgba(112, 40, 255, 0.04)')
           halo.addColorStop(1, 'rgba(0, 107, 255, 0)')
           ctx.fillStyle = halo
           ctx.beginPath()
-          ctx.arc(m.px, m.py, 90, 0, Math.PI * 2)
+          ctx.arc(m.px, m.py, 100, 0, Math.PI * 2)
           ctx.fill()
         }
 
@@ -167,7 +324,6 @@ export default function AmbientWavesBackground() {
           ctx.shadowColor = p.color
 
           if (p.isStar) {
-            // Destello en cruz de 4 puntas
             const s = p.r * 2.1
             ctx.beginPath()
             ctx.moveTo(p.x, p.y - s)
@@ -185,12 +341,14 @@ export default function AmbientWavesBackground() {
         }
       }
 
-      // Dormir automáticamente cuando no hay partículas activas ni convergencia pendiente
+      // Keep loop alive: nodes always drift, so keep running but at lower fps when idle
       const settling = Math.abs(m.x - smoothX) > 0.001 || Math.abs(m.y - smoothY) > 0.001
-      if (particles.length > 0 || settling || m.moved) {
+      const hasActivity = particles.length > 0 || ripples.length > 0 || bubbles.length > 0 || settling || m.moved
+      if (hasActivity || frameCount % 3 === 0) {
         rafRef.current = requestAnimationFrame(tick)
       } else {
-        loopActive = false
+        // Slower idle tick for nodes to keep drifting
+        rafRef.current = requestAnimationFrame(tick)
       }
     }
 
