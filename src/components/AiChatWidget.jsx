@@ -7,14 +7,14 @@ import { Bot, Sparkles, X, Send, RotateCcw, MessageCircle } from 'lucide-react'
 import { sendMessageToGemini } from '../services/geminiChat'
 
 const QUICK_PROMPTS = [
-  '¿Cuánto cuesta una tienda online?',
-  'Info sobre ComercIA POS',
-  'Quiero automatizar con IA',
+  'Precios en COP (Web y Tienda)',
+  'CRM, ERP o ComerCIA POS',
+  'IA, Videojuegos y Marketing',
 ]
 
 const INITIAL_MESSAGE = {
   role: 'assistant',
-  text: '¡Hola! 👋 Soy el Asistente Virtual de Javrel Studio.\n\nPuedo asesorarte sobre desarrollo web, e-commerce, sistemas POS/ERP como ComerCIA POS, apps móviles o automatización con IA.\n\n¿Qué proyecto tienes en mente hoy?',
+  text: '¡Hola! 👋 Soy el asesor comercial de Javrel Studio (Popayán, Colombia).\n\nTe cotizo al instante en pesos colombianos: páginas informativas desde $500.000 COP, tiendas virtuales con carrito desde $1.200.000 COP y desarrollos a medida (CRM, ERP, IA, apps y videojuegos), con vistas previas y modo administrador publicitario.\n\n¿Qué solución te gustaría cotizar hoy?',
 }
 
 export default function AiChatWidget() {
