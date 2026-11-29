@@ -157,11 +157,8 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             CARA FRONTAL: Glassmorphism + Neumorphism + Pantalla 3D
            ═══════════════════════════════════════════════════════════ */}
         <div
-          className="relative w-full h-full rounded-[26px] overflow-hidden bg-white/88 backdrop-blur-xl p-5 sm:p-6 flex flex-col justify-between gap-4 transition-shadow duration-300 group-hover:shadow-[0_28px_60px_-14px_rgba(16,27,69,0.16)]"
+          className="card-glass-premium relative w-full h-full overflow-hidden p-5 sm:p-6 flex flex-col justify-between gap-4 transition-shadow duration-300 group-hover:shadow-[0_32px_70px_-16px_rgba(16,27,69,0.18)]"
           style={{
-            border: `1.5px solid ${theme.border}`,
-            boxShadow:
-              '0 18px 44px -14px rgba(16, 27, 69, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transformStyle: 'preserve-3d',
@@ -234,7 +231,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
                 </div>
 
                 {/* Viewport fijo de la captura real */}
-                <div className="relative h-[170px] w-full overflow-hidden rounded-b-xl bg-slate-100">
+                <div className="relative h-[185px] w-full overflow-hidden rounded-b-xl bg-slate-100">
                   {!imgError ? (
                     <img
                       src={`/previews/${previewId}.webp`}
@@ -242,7 +239,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
                       loading="lazy"
                       decoding="async"
                       onError={() => setImgError(true)}
-                      className="w-full h-[120%] object-cover object-top will-change-transform transition-transform duration-700 ease-out group-hover:scale-[1.06] group-hover:-translate-y-[8%]"
+                      className="w-full h-[115%] object-cover object-top will-change-transform transition-transform duration-700 ease-out group-hover:scale-[1.05] group-hover:-translate-y-[5%]"
                     />
                   ) : (
                     <div className="w-full h-full flex flex-col justify-between p-3 bg-gradient-to-br from-white via-[#F7FAFF] to-blue-50">
