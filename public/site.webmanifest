@@ -1,6 +1,9 @@
 {
   "name": "Javrel Studio",
   "short_name": "Javrel",
+  "start_url": "https://javrelstudio.online/",
+  "id": "https://javrelstudio.online/",
+  "scope": "https://javrelstudio.online/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -15,5 +18,8 @@
   ],
   "theme_color": "#07123f",
   "background_color": "#07123f",
-  "display": "standalone"
+  "display": "standalone",
+  "description": "Javrel Studio — Software, IA & Experiencias Digitales",
+  "lang": "es",
+  "categories": ["business", "productivity"]
 }

@@ -1,0 +1,9 @@
+# Javrel Studio — robots.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://javrelstudio.online/sitemap.xml
+
+# Block Vercel preview subdomains from indexing
+User-agent: *
+Disallow: /_vercel/
