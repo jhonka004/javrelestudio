@@ -1,104 +1,1002 @@
 /**
  * ParallaxTechScene.jsx
  * ─────────────────────────────────────────────────────────────────
- * Escena vectorial SVG multicapa 100% en código (estilo Bycyklen
- * adaptado a la paleta luminosa Aurora de JavrelStudio).
- * Conectada a GSAP + ScrollTrigger (scrub continuo) y mousemove 3D.
+ * Mini-juego Endless Runner de 10 Niveles en HTML5 <canvas> (60 FPS)
+ * que reemplaza la escena estática javrel-pipeline.svg conservando
+ * su estética vectorial (ciclista, edificios, árboles y paleta Aurora).
  */
-import { useEffect, useRef } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { Play, RotateCcw, Volume2, VolumeX, Trophy, ArrowUp, ArrowDown } from 'lucide-react'
 
-gsap.registerPlugin(ScrollTrigger)
+const W = 1200
+const H = 500
+const GROUND_Y = 420
+const PLAYER_X = 210
+const HIGH_SCORE_KEY = 'javrel_pipeline_highscore_v1'
+
+const LEVEL_POINTS = [0, 350, 750, 1200, 1700, 2250, 2850, 3500, 4200, 4950, 5800]
+
+function getWeatherForLevel(level) {
+  if (level <= 3) {
+    return {
+      name: 'Día despejado',
+      icon: '☀️',
+      mode: 'day',
+      skyTop: '#EFF6FF',
+      skyMid: '#F5F3FF',
+      skyBot: '#FCE7F3',
+      bFar: 'rgba(199, 210, 254, 0.55)',
+      bMid: 'rgba(221, 214, 254, 0.72)',
+      bNear: 'rgba(255, 255, 255, 0.88)',
+      bBorder: 'rgba(148, 163, 184, 0.35)',
+      road: '#E2E8F0',
+      roadLine: '#3B82F6',
+      sunColor: '#FDE047',
+      dark: false,
+    }
+  }
+  if (level <= 6) {
+    return {
+      name: 'Atardecer cyberpunk',
+      icon: '🌇',
+      mode: 'sunset',
+      skyTop: '#2E1065',
+      skyMid: '#9D174D',
+      skyBot: '#FB923C',
+      bFar: 'rgba(88, 28, 135, 0.6)',
+      bMid: 'rgba(109, 40, 217, 0.55)',
+      bNear: 'rgba(49, 16, 66, 0.85)',
+      bBorder: 'rgba(244, 114, 182, 0.4)',
+      road: '#3B0764',
+      roadLine: '#F472B6',
+      sunColor: '#FDBA74',
+      dark: true,
+    }
+  }
+  if (level <= 8) {
+    return {
+      name: 'Noche neón',
+      icon: '🌙',
+      mode: 'night',
+      skyTop: '#060919',
+      skyMid: '#0F172A',
+      skyBot: '#1E1B4B',
+      bFar: 'rgba(30, 41, 59, 0.75)',
+      bMid: 'rgba(30, 27, 75, 0.85)',
+      bNear: 'rgba(15, 23, 42, 0.94)',
+      bBorder: 'rgba(0, 217, 255, 0.45)',
+      road: '#0F172A',
+      roadLine: '#00D9FF',
+      sunColor: '#E0F2FE',
+      dark: true,
+    }
+  }
+  return {
+    name: 'Tormenta',
+    icon: '⛈️',
+    mode: 'storm',
+    skyTop: '#030712',
+    skyMid: '#111827',
+    skyBot: '#1E293B',
+    bFar: 'rgba(17, 24, 39, 0.82)',
+    bMid: 'rgba(30, 41, 59, 0.88)',
+    bNear: 'rgba(15, 23, 42, 0.96)',
+    bBorder: 'rgba(139, 92, 246, 0.55)',
+    road: '#0B1120',
+    roadLine: '#A855F7',
+    sunColor: '#94A3B8',
+    dark: true,
+  }
+}
+
+function getLevelFromScore(score) {
+  for (let i = 9; i >= 0; i--) {
+    if (score >= LEVEL_POINTS[i]) return i + 1
+  }
+  return 1
+}
+
+// Sintetizador Web Audio ligero (cero archivos externos)
+function playSfx(type, muted) {
+  if (muted || typeof window === 'undefined') return
+  const AudioCtx = window.AudioContext || window.webkitAudioContext
+  if (!AudioCtx) return
+  try {
+    if (!playSfx.ctx) playSfx.ctx = new AudioCtx()
+    const ctx = playSfx.ctx
+    if (ctx.state === 'suspended') ctx.resume()
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    if (type === 'jump') {
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(280, now)
+      osc.frequency.exponentialRampToValueAtTime(560, now + 0.12)
+      gain.gain.setValueAtTime(0.08, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14)
+      osc.start(now)
+      osc.stop(now + 0.15)
+    } else if (type === 'pickup') {
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(587, now)
+      osc.frequency.setValueAtTime(880, now + 0.06)
+      gain.gain.setValueAtTime(0.09, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18)
+      osc.start(now)
+      osc.stop(now + 0.2)
+    } else if (type === 'levelup') {
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(523, now)
+      osc.frequency.setValueAtTime(659, now + 0.08)
+      osc.frequency.setValueAtTime(784, now + 0.16)
+      gain.gain.setValueAtTime(0.1, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32)
+      osc.start(now)
+      osc.stop(now + 0.34)
+    } else if (type === 'hit') {
+      osc.type = 'sawtooth'
+      osc.frequency.setValueAtTime(190, now)
+      osc.frequency.exponentialRampToValueAtTime(65, now + 0.28)
+      gain.gain.setValueAtTime(0.1, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3)
+      osc.start(now)
+      osc.stop(now + 0.32)
+    }
+  } catch {
+    // Ignorar si el navegador bloquea audio antes de interacción
+  }
+}
 
 export default function ParallaxTechScene() {
   const sectionRef = useRef(null)
-  const stageRef = useRef(null)
-  const layerSkyRef = useRef(null)
-  const layerFarRef = useRef(null)
-  const layerMidRef = useRef(null)
-  const layerNearRef = useRef(null)
-  const vehicleRef = useRef(null)
-  const wheelFrontRef = useRef(null)
-  const wheelBackRef = useRef(null)
-  const dataPulseRef = useRef(null)
+  const canvasRef = useRef(null)
+
+  const [gameState, setGameState] = useState('demo') // 'demo' | 'playing' | 'gameover' | 'victory'
+  const [hud, setHud] = useState({
+    score: 0,
+    highScore: 0,
+    level: 1,
+    weather: getWeatherForLevel(1),
+  })
+  const [muted, setMuted] = useState(false)
+  const [endlessMode, setEndlessMode] = useState(false)
+
+  const stateRef = useRef({
+    mode: 'demo',
+    score: 0,
+    highScore: 0,
+    level: 1,
+    endless: false,
+    muted: false,
+    visible: true,
+    player: {
+      y: GROUND_Y,
+      vy: 0,
+      jumping: false,
+      ducking: false,
+      wheelAngle: 0,
+      jumpCount: 0,
+    },
+    obstacles: [],
+    collectibles: [],
+    particles: [],
+    rain: Array.from({ length: 75 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      len: 12 + Math.random() * 14,
+      spd: 14 + Math.random() * 8,
+    })),
+    stars: Array.from({ length: 48 }, () => ({
+      x: Math.random() * W,
+      y: 25 + Math.random() * 210,
+      r: 0.8 + Math.random() * 1.6,
+      phase: Math.random() * Math.PI * 2,
+    })),
+    clouds: [
+      { x: 160, y: 85, w: 110, spd: 0.35 },
+      { x: 520, y: 125, w: 135, spd: 0.25 },
+      { x: 920, y: 75, w: 100, spd: 0.4 },
+    ],
+    farBuildings: Array.from({ length: 12 }, (_, i) => ({
+      x: i * 130,
+      w: 75 + (i % 3) * 28,
+      h: 120 + ((i * 53) % 130),
+    })),
+    midBuildings: Array.from({ length: 9 }, (_, i) => ({
+      x: i * 175,
+      w: 110 + (i % 2) * 35,
+      h: 140 + ((i * 67) % 115),
+      hasCheck: i % 3 === 1,
+    })),
+    trees: Array.from({ length: 10 }, (_, i) => ({
+      x: i * 155 + 40,
+      r: 22 + (i % 3) * 7,
+      pink: i % 2 === 0,
+    })),
+    spawnTimer: 65,
+    pickupTimer: 95,
+    lightningAlpha: 0,
+    bannerTimer: 0,
+    bannerText: '',
+    frame: 0,
+  })
 
   useEffect(() => {
-    const section = sectionRef.current
-    const stage = stageRef.current
-    if (!section || !stage) return
+    stateRef.current.muted = muted
+  }, [muted])
 
-    const ctx = gsap.context(() => {
-      // Parallax continuo controlado por el scroll
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 1.1,
-        },
-      })
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0)
+      if (saved > 0) {
+        stateRef.current.highScore = saved
+        setHud(h => ({ ...h, highScore: saved }))
+      }
+    } catch {}
+  }, [])
 
-      tl.to(layerFarRef.current, { x: -70, ease: 'none' }, 0)
-        .to(layerMidRef.current, { x: -160, ease: 'none' }, 0)
-        .to(layerNearRef.current, { x: -240, ease: 'none' }, 0)
-        .fromTo(
-          vehicleRef.current,
-          { x: -120 },
-          { x: 520, ease: 'none' },
-          0
-        )
-        .to(
-          [wheelFrontRef.current, wheelBackRef.current],
-          {
-            rotation: 720,
-            transformOrigin: '50% 50%',
-            ease: 'none',
-          },
-          0
-        )
-        .fromTo(
-          dataPulseRef.current,
-          { strokeDashoffset: 240 },
-          { strokeDashoffset: 0, ease: 'none' },
-          0
-        )
-    }, sectionRef)
+  const resetAndPlay = useCallback((keepEndless = false) => {
+    const s = stateRef.current
+    s.mode = 'playing'
+    s.score = 0
+    s.level = 1
+    s.endless = keepEndless
+    s.player = {
+      y: GROUND_Y,
+      vy: 0,
+      jumping: false,
+      ducking: false,
+      wheelAngle: 0,
+      jumpCount: 0,
+    }
+    s.obstacles = []
+    s.collectibles = []
+    s.particles = []
+    s.spawnTimer = 55
+    s.pickupTimer = 70
+    s.bannerTimer = 90
+    s.bannerText = 'NIVEL 1 · DÍA DESPEJADO'
+    setEndlessMode(keepEndless)
+    setGameState('playing')
+    setHud(h => ({
+      ...h,
+      score: 0,
+      level: 1,
+      weather: getWeatherForLevel(1),
+    }))
+  }, [])
 
-    // Desplazamiento suave 3D con el puntero del mouse
-    const qFarX = gsap.quickTo(layerFarRef.current, 'y', { duration: 0.8, ease: 'power3.out' })
-    const qMidX = gsap.quickTo(layerMidRef.current, 'y', { duration: 0.7, ease: 'power3.out' })
-    const qSkyX = gsap.quickTo(layerSkyRef.current, 'x', { duration: 0.9, ease: 'power3.out' })
-    const qSkyY = gsap.quickTo(layerSkyRef.current, 'y', { duration: 0.9, ease: 'power3.out' })
-    const qVehY = gsap.quickTo(vehicleRef.current, 'y', { duration: 0.6, ease: 'power3.out' })
+  const triggerJump = useCallback(() => {
+    const s = stateRef.current
+    if (s.mode === 'demo') {
+      resetAndPlay(false)
+    }
+    if (s.mode !== 'playing') return
 
-    const onMouseMove = (e) => {
-      const rect = stage.getBoundingClientRect()
-      const nx = (e.clientX - rect.left) / rect.width - 0.5
-      const ny = (e.clientY - rect.top) / rect.height - 0.5
-      qSkyX(nx * -18)
-      qSkyY(ny * -14)
-      qFarX(ny * -10)
-      qMidX(ny * -18)
-      qVehY(ny * -8)
+    const p = s.player
+    if (!p.jumping || p.jumpCount < 2) {
+      p.vy = p.jumpCount === 0 ? -15.5 : -13.2
+      p.jumping = true
+      p.ducking = false
+      p.jumpCount += 1
+      playSfx('jump', s.muted)
+
+      for (let i = 0; i < 6; i++) {
+        s.particles.push({
+          x: PLAYER_X + (Math.random() - 0.5) * 26,
+          y: p.y + 4,
+          vx: -2 - Math.random() * 2,
+          vy: (Math.random() - 0.5) * 2,
+          r: 2.5 + Math.random() * 2.5,
+          alpha: 0.8,
+          color: '#00D9FF',
+        })
+      }
+    }
+  }, [resetAndPlay])
+
+  const setDuck = useCallback((active) => {
+    const s = stateRef.current
+    if (s.mode !== 'playing') return
+    s.player.ducking = active
+    if (active && s.player.jumping && s.player.vy < 10) {
+      s.player.vy = 11
+    }
+  }, [])
+
+  // Controles de teclado
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const s = stateRef.current
+      if (!s.visible) return
+
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (s.mode === 'playing' || document.activeElement === canvasRef.current) {
+          e.preventDefault()
+          triggerJump()
+        } else if (s.mode === 'gameover' || s.mode === 'victory') {
+          e.preventDefault()
+          resetAndPlay(false)
+        }
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        if (s.mode === 'playing') {
+          e.preventDefault()
+          setDuck(true)
+        }
+      }
     }
 
-    const onMouseLeave = () => {
-      qSkyX(0)
-      qSkyY(0)
-      qFarX(0)
-      qMidX(0)
-      qVehY(0)
+    const onKeyUp = (e) => {
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        setDuck(false)
+      }
     }
 
-    stage.addEventListener('mousemove', onMouseMove)
-    stage.addEventListener('mouseleave', onMouseLeave)
-
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
     return () => {
-      ctx.revert()
-      stage.removeEventListener('mousemove', onMouseMove)
-      stage.removeEventListener('mouseleave', onMouseLeave)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
     }
+  }, [triggerJump, setDuck, resetAndPlay])
+
+  // Pausar render cuando la sección sale del viewport
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        stateRef.current.visible = entry.isIntersecting
+      },
+      { threshold: 0.05 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  // Bucle principal 60 FPS en Canvas
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    canvas.width = W * dpr
+    canvas.height = H * dpr
+
+    let rafId = 0
+    let lastTime = performance.now()
+
+    function spawnObstacle(s) {
+      const types = ['BUG', '404', 'SERVER', 'BARRICADE']
+      if (s.level >= 2) types.push('DRONE')
+      const type = types[Math.floor(Math.random() * types.length)]
+
+      if (type === 'DRONE') {
+        s.obstacles.push({
+          type,
+          x: W + 60,
+          y: GROUND_Y - 76, // Obliga a agacharse o hacer doble salto
+          w: 58,
+          h: 34,
+          bob: Math.random() * Math.PI * 2,
+        })
+      } else if (type === 'SERVER') {
+        s.obstacles.push({
+          type,
+          x: W + 60,
+          y: GROUND_Y - 62,
+          w: 44,
+          h: 62,
+        })
+      } else {
+        s.obstacles.push({
+          type,
+          x: W + 60,
+          y: GROUND_Y - 46,
+          w: 54,
+          h: 46,
+        })
+      }
+    }
+
+    function spawnPickup(s) {
+      const high = Math.random() > 0.45
+      s.collectibles.push({
+        x: W + 60,
+        y: high ? GROUND_Y - 125 : GROUND_Y - 52,
+        r: 18,
+        bob: Math.random() * Math.PI * 2,
+      })
+    }
+
+    function drawCyclist(p, weather, frame) {
+      const duck = p.ducking && !p.jumping
+      const bodyOffsetY = duck ? 16 : 0
+      const bikeY = p.y
+
+      ctx.save()
+      ctx.translate(PLAYER_X, bikeY)
+
+      // Faro nocturno en Noche Neón / Tormenta
+      if (weather.mode === 'night' || weather.mode === 'storm') {
+        const beam = ctx.createLinearGradient(28, -32 + bodyOffsetY, 270, -10)
+        beam.addColorStop(0, 'rgba(0, 217, 255, 0.42)')
+        beam.addColorStop(1, 'rgba(0, 217, 255, 0)')
+        ctx.fillStyle = beam
+        ctx.beginPath()
+        ctx.moveTo(28, -32 + bodyOffsetY)
+        ctx.lineTo(270, -68)
+        ctx.lineTo(270, 12)
+        ctx.closePath()
+        ctx.fill()
+      }
+
+      // Sombra en el suelo
+      const shadowScale = Math.max(0.35, 1 - (GROUND_Y - bikeY) / 220)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)'
+      ctx.beginPath()
+      ctx.ellipse(0, GROUND_Y - bikeY + 4, 38 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2)
+      ctx.fill()
+
+      // Ruedas trasera (-28) y delantera (+28)
+      const drawWheel = (wx, hubColor) => {
+        ctx.save()
+        ctx.translate(wx, -18)
+        ctx.rotate(p.wheelAngle)
+        ctx.strokeStyle = weather.dark ? '#E2E8F0' : '#0F172A'
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.arc(0, 0, 18, 0, Math.PI * 2)
+        ctx.stroke()
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.moveTo(-16, 0)
+        ctx.lineTo(16, 0)
+        ctx.moveTo(0, -16)
+        ctx.lineTo(0, 16)
+        ctx.stroke()
+
+        ctx.fillStyle = hubColor
+        ctx.beginPath()
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+      drawWheel(-28, '#3B82F6')
+      drawWheel(28, '#EC4899')
+
+      // Cuadro de bicicleta
+      ctx.strokeStyle = weather.dark ? '#F8FAFC' : '#0F172A'
+      ctx.lineWidth = 3.5
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.beginPath()
+      ctx.moveTo(-28, -18)
+      ctx.lineTo(-4, -18)
+      ctx.lineTo(16, -40 + bodyOffsetY * 0.4)
+      ctx.lineTo(-10, -40 + bodyOffsetY * 0.4)
+      ctx.closePath()
+      ctx.moveTo(16, -40 + bodyOffsetY * 0.4)
+      ctx.lineTo(28, -18)
+      ctx.moveTo(14, -46 + bodyOffsetY * 0.4)
+      ctx.lineTo(23, -46 + bodyOffsetY * 0.4)
+      ctx.stroke()
+
+      // Ciclista (torso degradado azul-violeta)
+      const torsoGrad = ctx.createLinearGradient(-15, -62, 16, -34)
+      torsoGrad.addColorStop(0, '#3B82F6')
+      torsoGrad.addColorStop(1, '#8B5CF6')
+
+      ctx.save()
+      ctx.translate(-4, -42 + bodyOffsetY)
+      ctx.rotate(duck ? 0.45 : Math.sin(frame * 0.15) * 0.04)
+
+      // Torso
+      ctx.fillStyle = torsoGrad
+      ctx.beginPath()
+      ctx.roundRect(-8, -22, 24, 15, 7)
+      ctx.fill()
+
+      // Cabeza / Casco aerodinámico
+      ctx.fillStyle = weather.dark ? '#00D9FF' : '#0F172A'
+      ctx.beginPath()
+      ctx.arc(10, -29, 8.5, 0, Math.PI * 2)
+      ctx.fill()
+
+      // Visor cian
+      ctx.fillStyle = '#38BDF8'
+      ctx.beginPath()
+      ctx.roundRect(12, -32, 7, 4, 2)
+      ctx.fill()
+      ctx.restore()
+
+      ctx.restore()
+    }
+
+    function drawObstacle(ob, weather) {
+      ctx.save()
+      const y = ob.type === 'DRONE' ? ob.y + Math.sin(ob.bob) * 6 : ob.y
+
+      if (ob.type === 'DRONE') {
+        // Dron volador neón
+        ctx.fillStyle = '#1E1B4B'
+        ctx.strokeStyle = '#EC4899'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.roundRect(ob.x, y, ob.w, ob.h, 10)
+        ctx.fill()
+        ctx.stroke()
+
+        // Hélices
+        ctx.fillStyle = '#00D9FF'
+        ctx.fillRect(ob.x + 4, y - 5, 16, 3)
+        ctx.fillRect(ob.x + ob.w - 20, y - 5, 16, 3)
+
+        ctx.fillStyle = '#FFFFFF'
+        ctx.font = 'bold 10px "JetBrains Mono", monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText('DRONE', ob.x + ob.w / 2, y + 21)
+      } else if (ob.type === 'SERVER') {
+        ctx.fillStyle = weather.dark ? '#1E293B' : '#0F172A'
+        ctx.strokeStyle = '#EF4444'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.roundRect(ob.x, y, ob.w, ob.h, 8)
+        ctx.fill()
+        ctx.stroke()
+
+        // Luces de servidor caído
+        ctx.fillStyle = '#EF4444'
+        ctx.beginPath()
+        ctx.arc(ob.x + 12, y + 15, 3, 0, Math.PI * 2)
+        ctx.arc(ob.x + 12, y + 30, 3, 0, Math.PI * 2)
+        ctx.fill()
+
+        ctx.fillStyle = '#FCA5A5'
+        ctx.font = 'bold 9px "JetBrains Mono", monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText('DOWN', ob.x + ob.w / 2, y + 50)
+      } else if (ob.type === '404') {
+        const g = ctx.createLinearGradient(ob.x, y, ob.x + ob.w, y + ob.h)
+        g.addColorStop(0, '#F59E0B')
+        g.addColorStop(1, '#EF4444')
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.roundRect(ob.x, y, ob.w, ob.h, 10)
+        ctx.fill()
+
+        ctx.fillStyle = '#FFFFFF'
+        ctx.font = '800 14px "JetBrains Mono", monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText('404', ob.x + ob.w / 2, y + 28)
+      } else if (ob.type === 'BARRICADE') {
+        ctx.fillStyle = '#7C3AED'
+        ctx.beginPath()
+        ctx.roundRect(ob.x, y, ob.w, ob.h, 8)
+        ctx.fill()
+        ctx.fillStyle = '#FDE047'
+        ctx.fillRect(ob.x + 6, y + 10, ob.w - 12, 6)
+        ctx.fillRect(ob.x + 6, y + 24, ob.w - 12, 6)
+      } else {
+        // BUG
+        const g = ctx.createLinearGradient(ob.x, y, ob.x + ob.w, y + ob.h)
+        g.addColorStop(0, '#EC4899')
+        g.addColorStop(1, '#9333EA')
+        ctx.fillStyle = g
+        ctx.beginPath()
+        ctx.roundRect(ob.x, y, ob.w, ob.h, 10)
+        ctx.fill()
+
+        ctx.fillStyle = '#FFFFFF'
+        ctx.font = '800 12px "JetBrains Mono", monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText('BUG', ob.x + ob.w / 2, y + 27)
+      }
+
+      ctx.restore()
+    }
+
+    function tick(now) {
+      const dt = Math.min(2, (now - lastTime) / 16.667)
+      lastTime = now
+      const s = stateRef.current
+
+      if (s.visible) {
+        s.frame += 1
+        const weather = getWeatherForLevel(s.level)
+        const baseSpeed = 5.4 + (s.level - 1) * 0.72
+        const speed = s.mode === 'gameover' || s.mode === 'victory' ? 0 : baseSpeed * dt
+
+        // ── Actualizar mundo ──────────────────────────────────────
+        for (const c of s.clouds) {
+          c.x -= c.spd * dt + speed * 0.12
+          if (c.x + c.w < -40) c.x = W + 60
+        }
+        for (const b of s.farBuildings) {
+          b.x -= speed * 0.25
+          if (b.x + b.w < -20) b.x += 12 * 130
+        }
+        for (const b of s.midBuildings) {
+          b.x -= speed * 0.5
+          if (b.x + b.w < -20) b.x += 9 * 175
+        }
+        for (const t of s.trees) {
+          t.x -= speed * 0.78
+          if (t.x + t.r < -30) t.x += 10 * 155
+        }
+
+        // ── Jugador y física ──────────────────────────────────────
+        const p = s.player
+        p.wheelAngle += speed * 0.055
+
+        if (s.mode === 'demo') {
+          // Auto-demo: salta automáticamente obstáculos cercanos
+          const upcoming = s.obstacles.find(o => o.x > PLAYER_X && o.x < PLAYER_X + 165)
+          if (upcoming && !p.jumping) {
+            if (upcoming.type === 'DRONE') {
+              p.ducking = true
+            } else {
+              p.vy = -15
+              p.jumping = true
+              p.ducking = false
+            }
+          } else if (!upcoming) {
+            p.ducking = false
+          }
+        }
+
+        if (p.jumping) {
+          p.y += p.vy * dt
+          p.vy += 0.78 * dt
+          if (p.y >= GROUND_Y) {
+            p.y = GROUND_Y
+            p.vy = 0
+            p.jumping = false
+            p.jumpCount = 0
+          }
+        }
+
+        // ── Obstáculos y Collectibles ─────────────────────────────
+        if (s.mode === 'playing' || s.mode === 'demo') {
+          s.spawnTimer -= dt
+          if (s.spawnTimer <= 0) {
+            spawnObstacle(s)
+            const minGap = Math.max(40, 88 - s.level * 4.5)
+            s.spawnTimer = minGap + Math.random() * 48
+          }
+
+          s.pickupTimer -= dt
+          if (s.pickupTimer <= 0) {
+            spawnPickup(s)
+            s.pickupTimer = 95 + Math.random() * 75
+          }
+
+          // Puntuación continua y subida de nivel
+          if (s.mode === 'playing') {
+            s.score += dt * (1.2 + s.level * 0.15)
+            const rounded = Math.floor(s.score)
+            const nextLevel = s.endless ? Math.min(10, getLevelFromScore(rounded)) : getLevelFromScore(rounded)
+
+            if (nextLevel > s.level) {
+              s.level = nextLevel
+              const nw = getWeatherForLevel(nextLevel)
+              s.bannerTimer = 110
+              s.bannerText = `NIVEL ${nextLevel}/10 · ${nw.name.toUpperCase()}`
+              playSfx('levelup', s.muted)
+            }
+
+            // Victoria al completar Nivel 10 (5800 pts) si no está en endless
+            if (!s.endless && rounded >= LEVEL_POINTS[10]) {
+              s.mode = 'victory'
+              if (rounded > s.highScore) {
+                s.highScore = rounded
+                try { localStorage.setItem(HIGH_SCORE_KEY, String(rounded)) } catch {}
+              }
+              playSfx('levelup', s.muted)
+              setGameState('victory')
+            }
+
+            if (s.frame % 6 === 0) {
+              setHud({
+                score: rounded,
+                highScore: Math.max(s.highScore, rounded),
+                level: s.level,
+                weather: getWeatherForLevel(s.level),
+              })
+            }
+          }
+        }
+
+        // Hitbox del jugador
+        const playerTop = p.y - (p.ducking && !p.jumping ? 46 : 68)
+        const playerBox = {
+          x: PLAYER_X - 24,
+          y: playerTop,
+          w: 48,
+          h: p.y - playerTop - 4,
+        }
+
+        for (let i = s.obstacles.length - 1; i >= 0; i--) {
+          const ob = s.obstacles[i]
+          ob.x -= speed
+          if (ob.bob !== undefined) ob.bob += 0.12 * dt
+          if (ob.x + ob.w < -40) {
+            s.obstacles.splice(i, 1)
+            continue
+          }
+
+          if (s.mode === 'playing') {
+            const oy = ob.type === 'DRONE' ? ob.y + Math.sin(ob.bob) * 6 : ob.y
+            const hit =
+              playerBox.x < ob.x + ob.w - 6 &&
+              playerBox.x + playerBox.w > ob.x + 6 &&
+              playerBox.y < oy + ob.h - 4 &&
+              playerBox.y + playerBox.h > oy + 4
+
+            if (hit) {
+              s.mode = 'gameover'
+              const finalScore = Math.floor(s.score)
+              if (finalScore > s.highScore) {
+                s.highScore = finalScore
+                try { localStorage.setItem(HIGH_SCORE_KEY, String(finalScore)) } catch {}
+              }
+              playSfx('hit', s.muted)
+              setHud({
+                score: finalScore,
+                highScore: s.highScore,
+                level: s.level,
+                weather,
+              })
+              setGameState('gameover')
+            }
+          }
+        }
+
+        for (let i = s.collectibles.length - 1; i >= 0; i--) {
+          const c = s.collectibles[i]
+          c.x -= speed
+          c.bob += 0.09 * dt
+          if (c.x < -50) {
+            s.collectibles.splice(i, 1)
+            continue
+          }
+
+          const cy = c.y + Math.sin(c.bob) * 5
+          if (
+            s.mode === 'playing' &&
+            Math.abs(PLAYER_X - c.x) < 42 &&
+            Math.abs(p.y - 34 - cy) < 42
+          ) {
+            s.score += 50
+            playSfx('pickup', s.muted)
+            for (let k = 0; k < 10; k++) {
+              const ang = (Math.PI * 2 * k) / 10
+              s.particles.push({
+                x: c.x,
+                y: cy,
+                vx: Math.cos(ang) * 3.2,
+                vy: Math.sin(ang) * 3.2,
+                r: 3,
+                alpha: 1,
+                color: '#10B981',
+              })
+            }
+            s.collectibles.splice(i, 1)
+          }
+        }
+
+        // Partículas
+        for (let i = s.particles.length - 1; i >= 0; i--) {
+          const pt = s.particles[i]
+          pt.x += pt.vx * dt
+          pt.y += pt.vy * dt
+          pt.alpha -= 0.03 * dt
+          if (pt.alpha <= 0) s.particles.splice(i, 1)
+        }
+
+        // Lluvia y relámpagos en Tormenta (Niveles 9-10)
+        if (weather.mode === 'storm') {
+          for (const r of s.rain) {
+            r.x -= r.spd * 0.32 * dt
+            r.y += r.spd * dt
+            if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 160) }
+            if (r.x < -20) r.x = W + 20
+          }
+          if (Math.random() < 0.008) s.lightningAlpha = 0.45
+          s.lightningAlpha = Math.max(0, s.lightningAlpha - 0.03 * dt)
+        }
+
+        if (s.bannerTimer > 0) s.bannerTimer -= dt
+
+        // ── RENDER ────────────────────────────────────────────────
+        ctx.save()
+        ctx.scale(dpr, dpr)
+
+        // Cielo
+        const skyGrad = ctx.createLinearGradient(0, 0, W * 0.4, H)
+        skyGrad.addColorStop(0, weather.skyTop)
+        skyGrad.addColorStop(0.55, weather.skyMid)
+        skyGrad.addColorStop(1, weather.skyBot)
+        ctx.fillStyle = skyGrad
+        ctx.fillRect(0, 0, W, H)
+
+        // Estrellas en noche/tormenta
+        if (weather.mode === 'night' || weather.mode === 'storm') {
+          for (const st of s.stars) {
+            ctx.fillStyle = `rgba(255,255,255,${0.35 + Math.sin(s.frame * 0.05 + st.phase) * 0.35})`
+            ctx.beginPath()
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
+
+        // Sol / Luna
+        ctx.save()
+        ctx.fillStyle = weather.sunColor
+        ctx.shadowColor = weather.sunColor
+        ctx.shadowBlur = weather.dark ? 32 : 20
+        ctx.beginPath()
+        ctx.arc(980, 105, 36, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+
+        // Nubes
+        ctx.fillStyle = weather.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.75)'
+        for (const c of s.clouds) {
+          ctx.beginPath()
+          ctx.roundRect(c.x, c.y, c.w, 26, 13)
+          ctx.fill()
+        }
+
+        // Edificios lejanos
+        ctx.fillStyle = weather.bFar
+        for (const b of s.farBuildings) {
+          ctx.beginPath()
+          ctx.roundRect(b.x, GROUND_Y - b.h, b.w, b.h, [10, 10, 0, 0])
+          ctx.fill()
+        }
+
+        // Edificios medios + detalles
+        for (const b of s.midBuildings) {
+          ctx.fillStyle = weather.bMid
+          ctx.strokeStyle = weather.bBorder
+          ctx.lineWidth = 1.2
+          ctx.beginPath()
+          ctx.roundRect(b.x, GROUND_Y - b.h, b.w, b.h, [12, 12, 0, 0])
+          ctx.fill()
+          ctx.stroke()
+
+          // Ventanas / líneas
+          ctx.fillStyle = weather.mode === 'night'
+            ? 'rgba(0, 217, 255, 0.55)'
+            : weather.dark
+            ? 'rgba(244, 114, 182, 0.35)'
+            : 'rgba(139, 92, 246, 0.25)'
+          ctx.fillRect(b.x + 16, GROUND_Y - b.h + 22, b.w - 32, 7)
+          ctx.fillRect(b.x + 16, GROUND_Y - b.h + 38, (b.w - 32) * 0.65, 7)
+
+          if (b.hasCheck) {
+            ctx.fillStyle = weather.dark ? 'rgba(0, 217, 255, 0.25)' : 'rgba(59, 130, 246, 0.16)'
+            ctx.beginPath()
+            ctx.arc(b.x + b.w / 2, GROUND_Y - b.h / 2 + 10, 18, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
+
+        // Árboles circulares translúcidos
+        for (const t of s.trees) {
+          ctx.strokeStyle = weather.dark ? 'rgba(148,163,184,0.4)' : '#94A3B8'
+          ctx.lineWidth = 2.5
+          ctx.beginPath()
+          ctx.moveTo(t.x, GROUND_Y)
+          ctx.lineTo(t.x, GROUND_Y - 46)
+          ctx.stroke()
+
+          ctx.fillStyle = t.pink ? 'rgba(236, 72, 153, 0.28)' : 'rgba(59, 130, 246, 0.28)'
+          ctx.beginPath()
+          ctx.arc(t.x, GROUND_Y - 58, t.r, 0, Math.PI * 2)
+          ctx.fill()
+        }
+
+        // Carretera + línea de flujo de datos
+        ctx.fillStyle = weather.road
+        ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y)
+        ctx.strokeStyle = weather.roadLine
+        ctx.lineWidth = 3
+        ctx.setLineDash([28, 20])
+        ctx.lineDashOffset = (s.frame * speed * 0.9) % 48
+        ctx.beginPath()
+        ctx.moveTo(0, GROUND_Y + 26)
+        ctx.lineTo(W, GROUND_Y + 26)
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        // Ítems DEPLOY OK
+        for (const c of s.collectibles) {
+          const cy = c.y + Math.sin(c.bob) * 5
+          ctx.save()
+          ctx.fillStyle = '#ECFDF5'
+          ctx.strokeStyle = '#10B981'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.roundRect(c.x - 42, cy - 14, 84, 28, 14)
+          ctx.fill()
+          ctx.stroke()
+
+          ctx.fillStyle = '#059669'
+          ctx.font = 'bold 10px "JetBrains Mono", monospace'
+          ctx.textAlign = 'center'
+          ctx.fillText('✓ DEPLOY OK', c.x, cy + 4)
+          ctx.restore()
+        }
+
+        // Obstáculos
+        for (const ob of s.obstacles) {
+          drawObstacle(ob, weather)
+        }
+
+        // Ciclista
+        drawCyclist(p, weather, s.frame)
+
+        // Partículas
+        for (const pt of s.particles) {
+          ctx.save()
+          ctx.globalAlpha = pt.alpha
+          ctx.fillStyle = pt.color
+          ctx.beginPath()
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
+
+        // Lluvia + relámpagos (Niveles 9-10)
+        if (weather.mode === 'storm') {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)'
+          ctx.lineWidth = 1.4
+          ctx.beginPath()
+          for (const r of s.rain) {
+            ctx.moveTo(r.x, r.y)
+            ctx.lineTo(r.x - r.len * 0.32, r.y + r.len)
+          }
+          ctx.stroke()
+
+          if (s.lightningAlpha > 0) {
+            ctx.fillStyle = `rgba(224, 242, 254, ${s.lightningAlpha})`
+            ctx.fillRect(0, 0, W, H)
+          }
+        }
+
+        // Banner transitorio de subida de nivel
+        if (s.bannerTimer > 0 && s.mode === 'playing') {
+          const alpha = Math.min(1, s.bannerTimer / 25)
+          ctx.save()
+          ctx.globalAlpha = alpha
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'
+          ctx.beginPath()
+          ctx.roundRect(W / 2 - 185, 58, 370, 40, 20)
+          ctx.fill()
+          ctx.fillStyle = '#FFFFFF'
+          ctx.font = 'bold 13px "JetBrains Mono", monospace'
+          ctx.textAlign = 'center'
+          ctx.fillText(s.bannerText, W / 2, 83)
+          ctx.restore()
+        }
+
+        ctx.restore()
+      }
+
+      rafId = requestAnimationFrame(tick)
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
   }, [])
 
   return (
@@ -123,7 +1021,7 @@ export default function ParallaxTechScene() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-4 text-xs font-mono font-semibold uppercase tracking-widest bg-white/80 backdrop-blur-md border border-slate-200/80 text-[#3B82F6] shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-[#EC4899] animate-pulse" />
-              Arquitectura en Movimiento · Scroll Parallax
+              Mini-Juego Interactivo · 10 Niveles · 60 FPS
             </div>
             <h2 className="text-3xl sm:text-5xl font-black text-[#0F172A] leading-tight tracking-tight">
               Ingeniería que fluye{' '}
@@ -139,303 +1037,183 @@ export default function ParallaxTechScene() {
             </h2>
           </div>
           <p className="text-[#475569] text-base sm:text-lg max-w-xl">
-            Desplázate y mueve el cursor sobre la escena: cada capa representa nuestra infraestructura
-            cloud, automatización con IA y despliegue continuo en producción.
+            Esquiva bugs, errores 404 y drones mientras recoges <strong className="text-[#0F172A]">Deploy OK</strong>.
+            Supera los 10 niveles con clima dinámico desde día despejado hasta tormenta neón.
           </p>
         </div>
 
-        {/* Contenedor protagonista Glassmorphism de la escena SVG */}
-        <div
-          ref={stageRef}
-          className="relative w-full rounded-3xl overflow-hidden bg-white/75 backdrop-blur-xl border border-white/80 shadow-2xl shadow-slate-200/70"
-        >
-          {/* Barra superior minimalista tipo ventana de estudio */}
-          <div className="relative z-20 flex items-center justify-between px-5 py-3 border-b border-slate-200/60 bg-white/70 backdrop-blur-md">
+        {/* Contenedor protagonista Glassmorphism */}
+        <div className="relative w-full rounded-3xl overflow-hidden bg-white/80 backdrop-blur-xl border border-white/80 shadow-2xl shadow-slate-200/70">
+          {/* Barra superior tipo ventana de estudio + HUD minimalista */}
+          <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#EC4899]/80" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6]/80" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]/80" />
-              <span className="ml-2 font-mono text-[11px] font-medium text-[#475569]">
-                javrel-pipeline.svg · 60 FPS Parallax
+              <span className="ml-1.5 font-mono text-[11px] font-semibold text-[#475569] hidden sm:inline">
+                javrel-pipeline.game · 60 FPS
               </span>
             </div>
-            <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-[#475569]">
-              <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#2563EB] font-semibold">
-                ScrollTrigger
+
+            {/* HUD Central: Nivel, Puntaje, Clima */}
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] font-bold">
+                Nivel {hud.level}/10
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-[#7C3AED] font-semibold">
-                Depth 3D
+              <span className="px-2.5 py-1 rounded-full bg-violet-50 text-[#7C3AED] font-bold">
+                {String(hud.score).padStart(4, '0')} pts
               </span>
+              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold">
+                <Trophy className="w-3 h-3" /> Récord: {hud.highScore}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[#334155] font-semibold">
+                {hud.weather.icon} {hud.weather.name}
+              </span>
+            </div>
+
+            {/* Botones Reiniciar y Silenciar */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMuted(m => !m)}
+                aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+                title={muted ? 'Activar sonido' : 'Silenciar sonido'}
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 text-[#475569] hover:text-[#006BFF] hover:bg-blue-50 transition-colors"
+              >
+                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => resetAndPlay(false)}
+                aria-label="Reiniciar juego"
+                title="Reiniciar partida"
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 text-[#475569] hover:text-[#006BFF] hover:bg-blue-50 transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          {/* Escena SVG Vectorial Multicapa */}
-          <div className="relative w-full aspect-[16/7] min-h-[260px] sm:min-h-[360px] bg-gradient-to-b from-[#F8FAFC] via-white to-[#F1F5F9]">
-            <svg
-              viewBox="0 0 1200 500"
-              preserveAspectRatio="xMidYMid slice"
-              className="w-full h-full block select-none"
-              role="img"
-              aria-label="Escena interactiva de ciudad digital y flujo de desarrollo JavrelStudio"
-            >
-              <defs>
-                <linearGradient id="auroraSky" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#EFF6FF" />
-                  <stop offset="45%" stopColor="#F5F3FF" />
-                  <stop offset="100%" stopColor="#FDF2F8" />
-                </linearGradient>
-                <radialGradient id="auroraOrb1" cx="25%" cy="30%" r="45%">
-                  <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.24" />
-                  <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
-                </radialGradient>
-                <radialGradient id="auroraOrb2" cx="75%" cy="25%" r="45%">
-                  <stop offset="0%" stopColor="#EC4899" stopOpacity="0.20" />
-                  <stop offset="100%" stopColor="#EC4899" stopOpacity="0" />
-                </radialGradient>
-                <radialGradient id="auroraOrb3" cx="52%" cy="55%" r="40%">
-                  <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0" />
-                </radialGradient>
-                <linearGradient id="trackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#3B82F6" />
-                  <stop offset="50%" stopColor="#8B5CF6" />
-                  <stop offset="100%" stopColor="#EC4899" />
-                </linearGradient>
-                <linearGradient id="beamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-                </linearGradient>
-              </defs>
+          {/* Canvas del juego */}
+          <div className="relative w-full aspect-[16/7] min-h-[260px] sm:min-h-[360px]">
+            <canvas
+              ref={canvasRef}
+              tabIndex={0}
+              onClick={triggerJump}
+              onTouchStart={(e) => {
+                e.preventDefault()
+                triggerJump()
+              }}
+              aria-label="Mini-juego interactivo Javrel Pipeline Runner"
+              className="w-full h-full block cursor-pointer outline-none select-none"
+            />
 
-              {/* Fondo cielo aurora */}
-              <rect width="1200" height="500" fill="url(#auroraSky)" />
-
-              {/* CAPA 0: Orbes Aurora & Nubes Geométricas */}
-              <g ref={layerSkyRef}>
-                <rect width="1200" height="500" fill="url(#auroraOrb1)" />
-                <rect width="1200" height="500" fill="url(#auroraOrb2)" />
-                <rect width="1200" height="500" fill="url(#auroraOrb3)" />
-
-                {/* Sol / Núcleo IA */}
-                <circle cx="930" cy="115" r="56" fill="#FFFFFF" fillOpacity="0.75" />
-                <circle cx="930" cy="115" r="38" fill="url(#trackGrad)" fillOpacity="0.18" />
-
-                {/* Nubes minimalistas */}
-                <g fill="#FFFFFF" fillOpacity="0.85">
-                  <rect x="140" y="78" width="130" height="28" rx="14" />
-                  <rect x="175" y="64" width="70" height="24" rx="12" />
-                  <rect x="520" y="96" width="150" height="30" rx="15" />
-                  <rect x="555" y="80" width="82" height="24" rx="12" />
-                </g>
-              </g>
-
-              {/* CAPA 1 (Lejana): Skyline Cloud & Torres de Datos */}
-              <g ref={layerFarRef} transform="translate(0, 0)">
-                <g fill="#DBEAFE" fillOpacity="0.7">
-                  <rect x="40" y="190" width="95" height="210" rx="8" />
-                  <rect x="155" y="140" width="110" height="260" rx="8" />
-                  <rect x="330" y="210" width="80" height="190" rx="8" />
-                  <rect x="460" y="155" width="125" height="245" rx="8" />
-                  <rect x="650" y="185" width="90" height="215" rx="8" />
-                  <rect x="790" y="130" width="120" height="270" rx="8" />
-                  <rect x="970" y="175" width="105" height="225" rx="8" />
-                  <rect x="1110" y="150" width="115" height="250" rx="8" />
-                </g>
-                {/* Ventanas luminosas */}
-                <g fill="#93C5FD" fillOpacity="0.45">
-                  <rect x="175" y="165" width="70" height="8" rx="4" />
-                  <rect x="175" y="185" width="48" height="8" rx="4" />
-                  <rect x="482" y="180" width="80" height="8" rx="4" />
-                  <rect x="482" y="200" width="56" height="8" rx="4" />
-                  <rect x="812" y="156" width="74" height="8" rx="4" />
-                  <rect x="812" y="176" width="52" height="8" rx="4" />
-                </g>
-              </g>
-
-              {/* CAPA 2 (Media): Arquitectura Digital, Nodos y Árboles Geométricos */}
-              <g ref={layerMidRef}>
-                {/* Haces de luz diagonales estilo Bycyklen */}
-                <polygon points="820,0 1050,0 740,400 510,400" fill="url(#beamGrad)" />
-
-                {/* Edificios/Módulos medios */}
-                <g>
-                  <rect x="90" y="245" width="140" height="155" rx="12" fill="#EDE9FE" />
-                  <rect x="108" y="265" width="104" height="10" rx="5" fill="#C4B5FD" />
-                  <rect x="108" y="285" width="72" height="10" rx="5" fill="#DDD6FE" />
-
-                  <rect x="520" y="230" width="170" height="170" rx="14" fill="#E0E7FF" />
-                  <circle cx="605" cy="278" r="24" fill="#8B5CF6" fillOpacity="0.22" />
-                  <path
-                    d="M593 278 l8 8 l16 -16"
-                    stroke="#6366F1"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-
-                  <rect x="920" y="250" width="160" height="150" rx="12" fill="#FCE7F3" />
-                  <rect x="942" y="274" width="116" height="12" rx="6" fill="#F9A8D4" fillOpacity="0.7" />
-                  <rect x="942" y="296" width="82" height="10" rx="5" fill="#FBCFE8" />
-                </g>
-
-                {/* Árboles / Nodos geométricos estilizados */}
-                {[
-                  { x: 310, r: 44, c: '#3B82F6', op: 0.22 },
-                  { x: 370, r: 34, c: '#8B5CF6', op: 0.25 },
-                  { x: 765, r: 46, c: '#EC4899', op: 0.2 },
-                  { x: 825, r: 32, c: '#3B82F6', op: 0.22 },
-                  { x: 1150, r: 40, c: '#8B5CF6', op: 0.22 },
-                ].map((tree, idx) => (
-                  <g key={idx}>
-                    <line
-                      x1={tree.x}
-                      y1="400"
-                      x2={tree.x}
-                      y2={345 - tree.r * 0.3}
-                      stroke="#94A3B8"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-                    <circle cx={tree.x} cy={320} r={tree.r} fill={tree.c} fillOpacity={tree.op} />
-                    <circle cx={tree.x} cy={320} r={tree.r * 0.45} fill="#FFFFFF" fillOpacity="0.55" />
-                  </g>
-                ))}
-              </g>
-
-              {/* CAPA 3 (Primer plano): Autopista de Datos y Suelo */}
-              <g ref={layerNearRef}>
-                <rect x="-150" y="396" width="1650" height="104" fill="#FFFFFF" />
-                <line x1="-150" y1="396" x2="1500" y2="396" stroke="#E2E8F0" strokeWidth="2" />
-
-                {/* Línea de datos animada */}
-                <line
-                  ref={dataPulseRef}
-                  x1="-120"
-                  y1="400"
-                  x2="1480"
-                  y2="400"
-                  stroke="url(#trackGrad)"
-                  strokeWidth="4"
-                  strokeDasharray="18 14"
-                  strokeLinecap="round"
-                />
-
-                {/* Postes / Balizas de red */}
-                {[120, 420, 720, 1020, 1320].map((px) => (
-                  <g key={px}>
-                    <rect x={px} y="340" width="5" height="56" rx="2.5" fill="#CBD5E1" />
-                    <circle cx={px + 2.5} cy="338" r="5" fill="#3B82F6" />
-                  </g>
-                ))}
-              </g>
-
-              {/* ELEMENTO PRINCIPAL EN MOVIMIENTO: Vehículo / Bicicleta Tecnológica Javrel */}
-              <g ref={vehicleRef} transform="translate(220, 294)">
-                {/* Sombra suave en el suelo */}
-                <ellipse cx="95" cy="108" rx="74" ry="8" fill="#0F172A" fillOpacity="0.10" />
-
-                {/* Estela luminosa detrás */}
-                <line
-                  x1="-55"
-                  y1="62"
-                  x2="16"
-                  y2="62"
-                  stroke="url(#trackGrad)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeOpacity="0.7"
-                />
-                <line
-                  x1="-35"
-                  y1="74"
-                  x2="12"
-                  y2="74"
-                  stroke="#3B82F6"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeOpacity="0.45"
-                />
-
-                {/* Rueda trasera */}
-                <g ref={wheelBackRef} transform="translate(46, 80)">
-                  <circle cx="0" cy="0" r="24" fill="#FFFFFF" stroke="#0F172A" strokeWidth="5" />
-                  <circle cx="0" cy="0" r="8" fill="#3B82F6" />
-                  <line x1="-18" y1="0" x2="18" y2="0" stroke="#94A3B8" strokeWidth="2.5" />
-                  <line x1="0" y1="-18" x2="0" y2="18" stroke="#94A3B8" strokeWidth="2.5" />
-                </g>
-
-                {/* Rueda delantera */}
-                <g ref={wheelFrontRef} transform="translate(144, 80)">
-                  <circle cx="0" cy="0" r="24" fill="#FFFFFF" stroke="#0F172A" strokeWidth="5" />
-                  <circle cx="0" cy="0" r="8" fill="#EC4899" />
-                  <line x1="-18" y1="0" x2="18" y2="0" stroke="#94A3B8" strokeWidth="2.5" />
-                  <line x1="0" y1="-18" x2="0" y2="18" stroke="#94A3B8" strokeWidth="2.5" />
-                </g>
-
-                {/* Cuadro / Chasis aerodinámico */}
-                <path
-                  d="M46 80 L84 44 L132 44 L144 80 M84 44 L98 80 L46 80 M126 32 L138 32"
-                  fill="none"
-                  stroke="#0F172A"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {/* Módulo de energía Aurora */}
-                <rect x="78" y="34" width="42" height="14" rx="7" fill="url(#trackGrad)" />
-
-                {/* Piloto / Ingeniero estilizado */}
-                <path
-                  d="M84 44 L76 18 L104 20 L124 34"
-                  fill="none"
-                  stroke="#1E293B"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {/* Casco & visor */}
-                <circle cx="88" cy="4" r="11" fill="#0F172A" />
-                <path d="M88 -7 A11 11 0 0 1 99 4 L88 4 Z" fill="#3B82F6" />
-
-                {/* Tarjeta holográfica flotante sobre el vehículo */}
-                <g transform="translate(122, -16)">
-                  <rect
-                    x="0"
-                    y="0"
-                    width="94"
-                    height="32"
-                    rx="10"
-                    fill="#FFFFFF"
-                    fillOpacity="0.92"
-                    stroke="#E2E8F0"
-                    strokeWidth="1.5"
-                  />
-                  <circle cx="15" cy="16" r="4.5" fill="#10B981" />
-                  <text
-                    x="26"
-                    y="19"
-                    fill="#0F172A"
-                    fontSize="10"
-                    fontFamily="JetBrains Mono, monospace"
-                    fontWeight="700"
-                  >
-                    DEPLOY OK
-                  </text>
-                </g>
-              </g>
-            </svg>
-
-            {/* Footer overlay sutil con métricas */}
-            <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between pointer-events-none">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/85 backdrop-blur-md border border-slate-200/80 px-3.5 py-1.5 text-[11px] font-medium text-[#334155] shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                CI/CD Automatizado · React · IA · Cloud
+            {/* Overlay Modo Demo */}
+            {gameState === 'demo' && (
+              <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-6 sm:pb-8">
+                <button
+                  type="button"
+                  onClick={() => resetAndPlay(false)}
+                  className="pointer-events-auto flex items-center gap-2 px-5 py-2.5 rounded-full text-white font-bold text-xs sm:text-sm shadow-xl hover:scale-105 active:scale-95 transition-transform"
+                  style={{
+                    background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)',
+                  }}
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  <span>Jugar ahora (Espacio / Clic)</span>
+                </button>
               </div>
-              <div className="hidden sm:inline-flex items-center gap-2 rounded-full bg-white/85 backdrop-blur-md border border-slate-200/80 px-3.5 py-1.5 text-[11px] font-mono text-[#475569] shadow-sm">
-                Haz scroll para animar ↔
+            )}
+
+            {/* Controles táctiles discretos en juego activo (móvil/tablet) */}
+            {gameState === 'playing' && (
+              <div className="sm:hidden absolute bottom-3 right-3 flex items-center gap-2 z-20">
+                <button
+                  type="button"
+                  onTouchStart={(e) => { e.stopPropagation(); setDuck(true) }}
+                  onTouchEnd={(e) => { e.stopPropagation(); setDuck(false) }}
+                  className="w-11 h-11 rounded-full bg-white/85 backdrop-blur-md border border-slate-200 shadow-lg flex items-center justify-center text-[#101633] active:scale-90"
+                  aria-label="Agacharse"
+                >
+                  <ArrowDown className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onTouchStart={(e) => { e.stopPropagation(); triggerJump() }}
+                  className="w-11 h-11 rounded-full text-white shadow-lg flex items-center justify-center active:scale-90"
+                  style={{ background: 'linear-gradient(135deg, #006BFF 0%, #7028FF 100%)' }}
+                  aria-label="Saltar"
+                >
+                  <ArrowUp className="w-5 h-5" />
+                </button>
               </div>
-            </div>
+            )}
+
+            {/* Overlay Game Over / Victoria */}
+            {(gameState === 'gameover' || gameState === 'victory') && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0F172A]/45 backdrop-blur-sm p-4">
+                <div className="w-full max-w-sm rounded-3xl p-6 text-center bg-white/95 backdrop-blur-xl border border-white shadow-2xl">
+                  <div className="text-3xl mb-2">
+                    {gameState === 'victory' ? '🏆' : '💥'}
+                  </div>
+                  <h3 className="text-xl font-black text-[#101633] mb-1">
+                    {gameState === 'victory'
+                      ? '¡Pipeline Completado!'
+                      : '¡Bug en Producción!'}
+                  </h3>
+                  <p className="text-xs text-[#52617F] mb-4">
+                    {gameState === 'victory'
+                      ? 'Superaste los 10 niveles y llevaste el sistema a producción.'
+                      : `Llegaste al Nivel ${hud.level}/10 (${hud.weather.name}).`}
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-2 mb-5 text-xs font-mono">
+                    <div className="rounded-xl bg-blue-50 p-2.5">
+                      <div className="text-[#52617F]">Puntaje</div>
+                      <div className="text-base font-extrabold text-[#006BFF]">{hud.score}</div>
+                    </div>
+                    <div className="rounded-xl bg-violet-50 p-2.5">
+                      <div className="text-[#52617F]">Récord</div>
+                      <div className="text-base font-extrabold text-[#7028FF]">{hud.highScore}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                    <button
+                      type="button"
+                      onClick={() => resetAndPlay(false)}
+                      className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-white font-bold text-xs sm:text-sm shadow-lg hover:scale-105 transition-transform"
+                      style={{
+                        background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)',
+                      }}
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Reintentar</span>
+                    </button>
+                    {gameState === 'victory' && !endlessMode && (
+                      <button
+                        type="button"
+                        onClick={() => resetAndPlay(true)}
+                        className="px-4 py-2.5 rounded-full font-bold text-xs text-[#101633] bg-slate-100 hover:bg-slate-200 transition-colors"
+                      >
+                        Modo Infinito
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Pie de ventana */}
+          <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-slate-200/60 bg-white/75 backdrop-blur-md">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium text-[#475569]">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              CI/CD Runner · 10 Niveles · Clima Dinámico
+            </span>
+            <span className="font-mono text-[11px] text-[#475569]">
+              Espacio / ↑ Saltar · ↓ Agacharse · Recoge ✓ Deploy OK (+50)
+            </span>
           </div>
         </div>
       </div>
