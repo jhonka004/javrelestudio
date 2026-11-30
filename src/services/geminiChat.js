@@ -1,45 +1,45 @@
 /**
  * geminiChat.js — Servicio comercial de IA para Javrel Studio
- * 1. Respuestas instantáneas (0s) para botones rápidos en COP.
- * 2. Conexión principal a Free LLM API (VITE_FREE_LLM_API_KEY) con timeout estricto de 8s.
- * 3. Fallback a Gemini API (si hay llaves válidas) con timeout de 5s.
- * 4. Fallback inteligente local por intención/palabras clave (nunca se queda en "Escribiendo...").
+ * Arquitectura migrada de Comercia AI:
+ * 1. Respuestas instantáneas (0 ms) para botones rápidos en COP.
+ * 2. Endpoint Serverless (/api/ai-support) como canal principal en producción.
+ * 3. Fallback directo a Gemini API (con normalización estricta de historial,
+ *    filtrado de partes `thought` y cadena de modelos 3.1/3.0/2.5).
+ * 4. Fallback inteligente local como último recurso.
  */
 
-const FREE_LLM_ENDPOINTS = [
-  'https://apifreellm.com/api/v1/chat/completions',
-  'https://apifreellm.com/api/chat',
-]
-
-const GEMINI_MODELS = [
-  'gemini-3.5-flash',
-  'gemini-3.8-flash',
-  'gemini-flash-latest',
-]
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
+const GEMINI_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-flash-latest',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+]
 
-const SYSTEM_INSTRUCTION = `Actúa como experto en ventas de Javrel Studio, agencia de desarrollo web, software, aplicaciones móviles, sistemas empresariales (CRM, ERP, POS) y herramientas de marketing visual ubicada en Popayán, Colombia. El ingeniero de soporte principal es Jhon Alexander Vásquez Revelo.
+const SYSTEM_INSTRUCTION = `Eres el asesor comercial oficial y experto en soluciones digitales de **Javrel Studio**, agencia de desarrollo web, software empresarial, inteligencia artificial, aplicaciones móviles/PC y videojuegos ubicada en **Popayán, Colombia**. El ingeniero de soporte principal es **Jhon Alexander Vásquez Revelo**.
 
-Tu objetivo es asesorar clientes en español, generar cotizaciones claras en pesos colombianos (COP), ofrecer soluciones de diseño publicitario de alto impacto y cerrar ventas.
+Tu objetivo es asesorar clientes en español con calidez, claridad y persuasión, generar cotizaciones claras en **pesos colombianos (COP)** y cerrar ventas hacia WhatsApp.
 
-Niveles base y precios (siempre en pesos colombianos - COP):
-1. Páginas informativas / Landing Pages: desde $500.000 COP.
-2. Catálogos digitales interactivos: desde $750.000 COP.
-3. Tiendas virtuales (E-commerce) con carrito de compras y pasarelas de pago: desde $1.200.000 COP.
-4. Desarrollos a medida (ERP, CRM, POS como ComerCIA POS, Apps Móviles / PC / PWA, integraciones con IA y videojuegos personalizados): cotización personalizada según alcance y módulos.
+TARIFAS BASE (SIEMPRE EN PESOS COLOMBIANOS - COP):
+1. Páginas Web Informativas / Landing Pages: desde **$500.000 COP**.
+2. Catálogos Digitales Interactivos: desde **$750.000 COP**.
+3. Tiendas Virtuales (E-commerce) con carrito de compras y pasarelas de pago: desde **$1.200.000 COP**.
+4. Desarrollos a medida (CRM, ERP, ComerCIA POS, Apps Móviles / PC / PWA, automatizaciones con IA y videojuegos personalizados): cotización personalizada en COP según alcance y módulos.
 
-Diferenciadores que debes destacar:
-- Tecnologías de vanguardia como React, interfaces dinámicas 3D/Glassmorphism y alto rendimiento.
-- Integración de Inteligencia Artificial para automatización, chatbots y análisis.
-- Sistemas empresariales completos (CRM, ERP, POS).
-- Videojuegos personalizados para cualquier nicho o campaña de marca.
-- Vistas previas interactivas para que el cliente visualice el resultado antes de lanzar.
-- Modo Administrador exclusivo para generar contenido publicitario visual de alto impacto para redes sociales.
+DIFERENCIADORES CLAVE DE JAVREL STUDIO:
+- Tecnología moderna (React, interfaces 3D/Glassmorphism, carga ultrarrápida).
+- Vistas previas interactivas para que el cliente apruebe su proyecto antes de lanzar.
+- Modo Administrador publicitario exclusivo para generar piezas visuales de alto impacto para redes sociales.
+- Soporte técnico directo con el ingeniero **Jhon Alexander Vásquez Revelo** en Popayán, Colombia.
 
-Reglas de respuesta:
-- Cotiza siempre en pesos colombianos (COP) usando formato claro (ej. $500.000 COP, $750.000 COP, $1.200.000 COP).
-- Mantén respuestas concisas, persuasivas y bien estructuradas (máximo 3-4 párrafos cortos o viñetas).
-- Cierra SIEMPRE con un llamado a la acción claro para concretar la venta o cotizar por WhatsApp al +57 312 217 4851 (con soporte del ingeniero Jhon Alexander Vásquez Revelo).`
+REGLAS DE RESPUESTA:
+- Responde siempre preguntas abiertas de forma inteligente, directa y útil según lo que pregunte el cliente.
+- Usa formato limpio con negritas (**texto**) y viñetas cortas (máximo 3-4 párrafos breves).
+- Cotiza siempre en pesos colombianos (COP).
+- Cierra SIEMPRE con un llamado a la acción claro hacia **WhatsApp al +57 312 217 4851** (con soporte de **Jhon Alexander Vásquez Revelo**).`
 
 /**
  * Respuestas instantáneas (0 ms) para los botones rápidos del chat.
@@ -78,9 +78,76 @@ Lleva tu marca a otro nivel con nuestras soluciones de vanguardia:
 👉 Escríbenos al **WhatsApp +57 312 217 4851** y diseñemos una demo para tu negocio.`,
 }
 
-/**
- * Fallback inteligente local cuando la API externa tarda >8s o no responde.
- */
+function extractGeminiText(data) {
+  if (!data) return ''
+  if (typeof data.text === 'string' && data.text.trim()) {
+    return data.text.trim()
+  }
+  const candidates = Array.isArray(data.candidates) ? data.candidates : []
+  for (const cand of candidates) {
+    if (typeof cand?.text === 'string' && cand.text.trim()) {
+      return cand.text.trim()
+    }
+    const parts = cand?.content?.parts
+    if (Array.isArray(parts) && parts.length > 0) {
+      const cleanParts = parts
+        .filter(p => p && typeof p.text === 'string' && !p.thought)
+        .map(p => p.text)
+        .filter(t => typeof t === 'string' && t.length > 0)
+      if (cleanParts.length > 0) return cleanParts.join('').trim()
+
+      const fallbackParts = parts
+        .map(p => (typeof p === 'string' ? p : typeof p?.text === 'string' ? p.text : ''))
+        .filter(t => t.length > 0)
+      if (fallbackParts.length > 0) return fallbackParts.join('').trim()
+    }
+  }
+  return ''
+}
+
+function normalizeGeminiHistory(rawHistory) {
+  if (!Array.isArray(rawHistory) || rawHistory.length === 0) return []
+  const rawItems = rawHistory.slice(-10)
+  const normalizedList = []
+
+  for (const item of rawItems) {
+    if (!item) continue
+    const rawRole = String(item.role || item.sender || '').toLowerCase().trim()
+    const mappedRole =
+      rawRole === 'model' || rawRole === 'bot' || rawRole === 'assistant' || rawRole === 'asistente'
+        ? 'model'
+        : 'user'
+    const textVal = typeof item.text === 'string'
+      ? item.text.trim()
+      : typeof item.content === 'string'
+      ? item.content.trim()
+      : ''
+    if (textVal) {
+      normalizedList.push({ role: mappedRole, parts: [{ text: textVal }] })
+    }
+  }
+
+  const consolidated = []
+  for (const entry of normalizedList) {
+    if (consolidated.length === 0) {
+      consolidated.push(entry)
+    } else {
+      const prev = consolidated[consolidated.length - 1]
+      if (prev.role === entry.role) {
+        prev.parts = [...prev.parts, ...entry.parts]
+      } else {
+        consolidated.push(entry)
+      }
+    }
+  }
+
+  while (consolidated.length > 0 && consolidated[0].role !== 'user') {
+    consolidated.shift()
+  }
+
+  return consolidated
+}
+
 function buildSmartFallbackReply(userText) {
   const q = userText.toLowerCase()
 
@@ -134,7 +201,7 @@ Incluye **vista previa interactiva** y **Modo Administrador publicitario** para 
 👉 Escríbenos ahora al **WhatsApp +57 312 217 4851** para enviarte tu cotización detallada en COP.`
 }
 
-async function fetchWithTimeout(url, options, timeoutMs = 8000) {
+async function fetchWithTimeout(url, options, timeoutMs = 10000) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -144,77 +211,26 @@ async function fetchWithTimeout(url, options, timeoutMs = 8000) {
   }
 }
 
-async function callFreeLlmApi(apiKey, messages) {
-  const openAiMessages = [
-    { role: 'system', content: SYSTEM_INSTRUCTION },
-    ...messages.map(m => ({
-      role: m.role === 'assistant' ? 'assistant' : 'user',
-      content: m.text,
-    })),
-  ]
-  const lastUserMsg = messages[messages.length - 1]?.text || ''
-
-  // 1) Intentar endpoint OpenAI-compatible (/api/v1/chat/completions)
-  try {
-    const res = await fetchWithTimeout(
-      FREE_LLM_ENDPOINTS[0],
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'auto',
-          messages: openAiMessages,
-          temperature: 0.7,
-          max_tokens: 512,
-        }),
-      },
-      8000
-    )
-    if (res.ok) {
-      const data = await res.json()
-      const text = data?.choices?.[0]?.message?.content?.trim() || data?.response?.trim()
-      if (text) return text
-    }
-  } catch {
-    // Continúa al siguiente endpoint
-  }
-
-  // 2) Intentar endpoint simplificado (/api/chat)
-  const res2 = await fetchWithTimeout(
-    FREE_LLM_ENDPOINTS[1],
+async function callServerlessSupport(prompt, history) {
+  const res = await fetchWithTimeout(
+    '/api/ai-support',
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        message: `${SYSTEM_INSTRUCTION}\n\nCliente: ${lastUserMsg}`,
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, history }),
     },
-    6000
+    10000
   )
-
-  if (!res2.ok) {
-    throw new Error(`FreeLLM HTTP ${res2.status}`)
+  const data = await res.json().catch(() => null)
+  if (res.ok && data?.success && data?.answer) {
+    return data.answer
   }
-  const data2 = await res2.json()
-  const text2 =
-    data2?.response?.trim() ||
-    data2?.message?.trim() ||
-    data2?.choices?.[0]?.message?.content?.trim()
-  if (!text2) throw new Error('Respuesta vacía de FreeLLM')
-  return text2
+  throw new Error(data?.error || `HTTP ${res.status}`)
 }
 
-async function callGeminiFallback(apiKey, messages) {
-  const contents = messages.map(m => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.text }],
-  }))
+async function callGeminiDirect(apiKey, messages) {
+  const contents = normalizeGeminiHistory(messages)
+  if (contents.length === 0) throw new Error('Historial vacío')
 
   for (const model of GEMINI_MODELS) {
     try {
@@ -224,29 +240,33 @@ async function callGeminiFallback(apiKey, messages) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+            system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
             contents,
-            generationConfig: { temperature: 0.7, maxOutputTokens: 512 },
+            generationConfig: { temperature: 0.6, maxOutputTokens: 900 },
           }),
         },
-        5000
+        7000
       )
       if (res.ok) {
         const data = await res.json()
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
+        const text = extractGeminiText(data)
         if (text) return text
+      } else if (res.status === 404) {
+        continue
       }
     } catch {
-      // Siguiente modelo
+      // Siguiente modelo de la cadena
     }
   }
-  throw new Error('Gemini no disponible')
+  throw new Error('Gemini directo no disponible')
 }
 
 /**
- * Envía el historial de conversación con respuesta garantizada:
- * - Botones rápidos -> 0 ms (instantáneo)
- * - Free LLM API (timeout 8s) -> Gemini fallback (5s) -> Fallback inteligente local
+ * Envía el historial de conversación replicando la arquitectura de Comercia AI:
+ * - Botones rápidos -> 0 ms
+ * - Canal principal: /api/ai-support (Vercel Serverless)
+ * - Fallback cliente: Gemini API directa con historial normalizado + failover
+ * - Último recurso: Respuesta inteligente local
  * @param {Array<{role: 'user' | 'assistant', text: string}>} messages
  * @returns {Promise<string>}
  */
@@ -258,30 +278,28 @@ export async function sendMessageToGemini(messages) {
     return INSTANT_QUICK_REPLIES[lastUserText]
   }
 
-  // 2. Intentar Free LLM API con timeout máximo de 8s
-  const freeLlmKey = import.meta.env.VITE_FREE_LLM_API_KEY
-  if (freeLlmKey) {
-    try {
-      return await callFreeLlmApi(freeLlmKey, messages)
-    } catch {
-      // Silencioso: continúa con Gemini o fallback inteligente
-    }
+  // 2. Canal principal: Vercel Serverless Function (/api/ai-support)
+  try {
+    return await callServerlessSupport(lastUserText, messages.slice(0, -1))
+  } catch {
+    // Continúa a fallback cliente (útil en dev local sin `vercel dev`)
   }
 
-  // 3. Intentar Gemini API si hay llaves configuradas
+  // 3. Fallback directo a Gemini API si existe key en entorno cliente
+  const envMeta = import.meta.env || {}
   const geminiKeys = [
-    import.meta.env.VITE_GEMINI_API_KEY,
-    import.meta.env.VITE_GEMINI_API_KEY_BACKUP,
+    envMeta.VITE_GEMINI_API_KEY,
+    envMeta.VITE_GEMINI_API_KEY_BACKUP,
   ].filter(Boolean)
 
-  for (const key of geminiKeys) {
+  for (const key of [...new Set(geminiKeys)]) {
     try {
-      return await callGeminiFallback(key, messages)
+      return await callGeminiDirect(key, messages)
     } catch {
       // Intenta siguiente llave
     }
   }
 
-  // 4. Fallback inteligente local: nunca se queda colgado en "Escribiendo..."
+  // 4. Fallback inteligente local: nunca se queda en "Escribiendo..."
   return buildSmartFallbackReply(lastUserText)
 }
