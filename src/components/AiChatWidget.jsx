@@ -372,6 +372,9 @@ export default function AiChatWidget() {
               onChange={e => setInput(e.target.value)}
               placeholder="Escribe tu consulta aquí..."
               disabled={loading}
+              onKeyDown={e => e.stopPropagation()}
+              onKeyUp={e => e.stopPropagation()}
+              onKeyPress={e => e.stopPropagation()}
               className="flex-1 px-3.5 py-2.5 rounded-full text-xs sm:text-sm text-[#101633] placeholder:text-[#52617F]/70 bg-white/90 border border-blue-200/70 focus:outline-none focus:ring-2 focus:ring-[#006BFF]/30 focus:border-[#006BFF]"
             />
             {SpeechRecognition && (

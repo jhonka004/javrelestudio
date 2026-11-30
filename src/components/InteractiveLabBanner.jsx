@@ -200,6 +200,13 @@ export default function InteractiveLabBanner() {
         ro.observe(container)
 
         const onKey = (e) => {
+          const active = document.activeElement
+          const target = e.target
+          for (const node of [target, active]) {
+            if (!node || !node.tagName) continue
+            const tag = node.tagName.toLowerCase()
+            if (tag === 'input' || tag === 'textarea' || tag === 'select' || node.isContentEditable) return
+          }
           if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
           const isFocused = document.activeElement === canvas || !!document.fullscreenElement
           if (!isFocused) return

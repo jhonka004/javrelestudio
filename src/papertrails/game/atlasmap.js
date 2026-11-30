@@ -679,7 +679,20 @@ export function createAtlasMap(ctx) {
   // ---- input (only consumed while the page is open) ----------------------------------------------------------------
   const PAN = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   let drag = null;
+  function isEditableTarget(e) {
+    const el = e?.target || document.activeElement;
+    const active = document.activeElement;
+    for (const node of [el, active]) {
+      if (!node || !node.tagName) continue;
+      const tag = node.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || node.isContentEditable) {
+        return true;
+      }
+    }
+    return false;
+  }
   function onKeyDown(e) {
+    if (isEditableTarget(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Tab' || e.code === 'KeyE') {
       e.preventDefault();
@@ -691,7 +704,10 @@ export function createAtlasMap(ctx) {
     if (PAN[e.code]) { held.add(e.code); e.stopPropagation(); e.preventDefault(); return; }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') { view.tspan *= 0.8; zoomIdle = 0; clampView(); } else if (e.code === 'Minus' || e.code === 'NumpadSubtract') { view.tspan *= 1.25; zoomIdle = 0; clampView(); }
   }
-  function onKeyUp(e) { held.delete(e.code); }
+  function onKeyUp(e) {
+    if (isEditableTarget(e)) return;
+    held.delete(e.code);
+  }
   function onPointerDown(e) {
     if (!want) return;
     e.stopPropagation();

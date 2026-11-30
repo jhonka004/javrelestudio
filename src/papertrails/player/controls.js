@@ -306,19 +306,28 @@ export function createControls({ domElement, camera, traveller }) {
   let strolling = false;
   let ctrlAlone = false;
   const applySpeed = () => { state.speedMul = running ? (CONFIG.player.runMul ?? 1.8) : strolling ? (CONFIG.player.slowMul ?? 0.6) : 1; };
+  const isEditableTarget = (e) => {
+    for (const node of [e?.target, document.activeElement]) {
+      if (!node || !node.tagName) continue;
+      const tag = node.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || node.isContentEditable) return true;
+    }
+    return false;
+  };
   const onModDown = (e) => {
+    if (isEditableTarget(e)) return;
     if (e.key === 'Shift') { running = true; applySpeed(); }
     if (e.key === 'Control') { if (!e.repeat) ctrlAlone = true; } else ctrlAlone = false;
   };
   const onModUp = (e) => {
+    if (isEditableTarget(e)) return;
     if (e.key === 'Shift') { running = false; applySpeed(); }
     if (e.key === 'Control' && ctrlAlone) { ctrlAlone = false; strolling = !strolling; applySpeed(); }
   };
   window.addEventListener('keydown', onModDown);
   window.addEventListener('keyup', onModUp);
   const onKeyDown = (e) => {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (isEditableTarget(e)) return;
     if (!KEYS[e.code] || e.metaKey || e.ctrlKey || e.altKey) return;
     const isFocused = document.activeElement === domElement || !!document.fullscreenElement;
     if (!isFocused) return;
@@ -327,7 +336,10 @@ export function createControls({ domElement, camera, traveller }) {
     down.add(e.code);
     if (target) dropTarget();
   };
-  const onKeyUp = (e) => { down.delete(e.code); };
+  const onKeyUp = (e) => {
+    if (isEditableTarget(e)) return;
+    down.delete(e.code);
+  };
   const onBlur = () => { down.clear(); activePointer = null; running = false; ctrlAlone = false; applySpeed(); };
   const onVisibility = () => { if (document.hidden) onBlur(); };
   const onPointerDown = (e) => {

@@ -250,9 +250,21 @@ export default function ParallaxTechScene() {
   }, [])
 
   useEffect(() => {
+    const isEditableTarget = (e) => {
+      for (const node of [e?.target, document.activeElement]) {
+        if (!node || !node.tagName) continue
+        const tag = node.tagName.toLowerCase()
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || node.isContentEditable) {
+          return true
+        }
+      }
+      return false
+    }
     const onKeyDown = (e) => {
+      if (isEditableTarget(e)) return
       const s = stateRef.current
       if (!s.visible) return
+
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         if (s.mode === 'playing' || document.activeElement === canvasRef.current) {
           e.preventDefault(); triggerJump()
@@ -264,6 +276,7 @@ export default function ParallaxTechScene() {
       }
     }
     const onKeyUp = (e) => {
+      if (isEditableTarget(e)) return
       if (e.code === 'ArrowDown' || e.code === 'KeyS') setDuck(false)
     }
     window.addEventListener('keydown', onKeyDown)
