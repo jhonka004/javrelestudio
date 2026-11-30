@@ -1,9 +1,11 @@
 /**
  * ParallaxTechScene.jsx
  * ─────────────────────────────────────────────────────────────────
- * Mini-juego Endless Runner de 10 Niveles en HTML5 <canvas> (60 FPS)
- * que reemplaza la escena estática javrel-pipeline.svg conservando
- * su estética vectorial (ciclista, edificios, árboles y paleta Aurora).
+ * Mini-juego Endless Runner de 20 Niveles en HTML5 <canvas> (60 FPS):
+ *  - Colisión mortal instantánea en cualquier punto (frente, arriba, abajo, atrás)
+ *  - 9 tipos de obstáculos urbanos y tecnológicos
+ *  - 20 niveles con 7 zonas urbanas y transición Mañana → Mediodía → Tarde →
+ *    Atardecer → Noche Neón → Lluvia → Tormenta Futurista
  */
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Play, RotateCcw, Volume2, VolumeX, Trophy, ArrowUp, ArrowDown } from 'lucide-react'
@@ -12,91 +14,162 @@ const W = 1200
 const H = 500
 const GROUND_Y = 420
 const PLAYER_X = 210
-const HIGH_SCORE_KEY = 'javrel_pipeline_highscore_v1'
+const HIGH_SCORE_KEY = 'javrel_pipeline_highscore_v2'
 
-const LEVEL_POINTS = [0, 350, 750, 1200, 1700, 2250, 2850, 3500, 4200, 4950, 5800]
+// Umbrales de puntaje para niveles 1..20 + Meta Final (índice 20)
+const LEVEL_POINTS = [
+  0, 240, 500, 790, 1110, 1460, 1840, 2250, 2690, 3160,
+  3660, 4190, 4750, 5340, 5960, 6610, 7290, 8000, 8740, 9510, 10320,
+]
 
-function getWeatherForLevel(level) {
+function getStageTheme(level) {
   if (level <= 3) {
+    const names = ['Residencial · Mañana', 'Parque Central · Mañana', 'Alameda · Sol Matinal']
     return {
-      name: 'Día despejado',
+      zone: names[level - 1],
       icon: '☀️',
       mode: 'day',
-      skyTop: '#EFF6FF',
-      skyMid: '#F5F3FF',
-      skyBot: '#FCE7F3',
-      bFar: 'rgba(199, 210, 254, 0.55)',
-      bMid: 'rgba(221, 214, 254, 0.72)',
-      bNear: 'rgba(255, 255, 255, 0.88)',
-      bBorder: 'rgba(148, 163, 184, 0.35)',
+      prop: 'park',
+      skyTop: '#E0F2FE',
+      skyMid: '#EFF6FF',
+      skyBot: '#F5F3FF',
+      bFar: 'rgba(186, 230, 253, 0.65)',
+      bMid: 'rgba(219, 234, 254, 0.82)',
+      bBorder: 'rgba(147, 197, 253, 0.5)',
       road: '#E2E8F0',
       roadLine: '#3B82F6',
       sunColor: '#FDE047',
       dark: false,
+      rainCount: 0,
     }
   }
   if (level <= 6) {
+    const names = ['Colegios · Mediodía', 'Campus Universitario · Mediodía', 'Biblioteca · Luz Plena']
     return {
-      name: 'Atardecer cyberpunk',
-      icon: '🌇',
+      zone: names[level - 4],
+      icon: '🏫',
+      mode: 'noon',
+      prop: 'edu',
+      skyTop: '#BAE6FD',
+      skyMid: '#E0F2FE',
+      skyBot: '#FEF9C3',
+      bFar: 'rgba(199, 210, 254, 0.65)',
+      bMid: 'rgba(254, 243, 199, 0.85)',
+      bBorder: 'rgba(251, 191, 36, 0.45)',
+      road: '#CBD5E1',
+      roadLine: '#2563EB',
+      sunColor: '#FACC15',
+      dark: false,
+      rainCount: 0,
+    }
+  }
+  if (level <= 9) {
+    const names = ['Zona Comercial · Tarde', 'Centro Comercial · Tarde', 'Bulevar Vitrinas · Tarde']
+    return {
+      zone: names[level - 7],
+      icon: '🛍️',
+      mode: 'afternoon',
+      prop: 'mall',
+      skyTop: '#FDE68A',
+      skyMid: '#FBCFE8',
+      skyBot: '#DDD6FE',
+      bFar: 'rgba(196, 181, 253, 0.6)',
+      bMid: 'rgba(253, 230, 138, 0.45)',
+      bBorder: 'rgba(236, 72, 153, 0.4)',
+      road: '#CBD5E1',
+      roadLine: '#EC4899',
+      sunColor: '#FB923C',
+      dark: false,
+      rainCount: 0,
+    }
+  }
+  if (level <= 12) {
+    const names = ['Zona Hospitalaria · Atardecer', 'Clínica Central · Ocaso', 'Urgencias · Crepúsculo']
+    return {
+      zone: names[level - 10],
+      icon: '🏥',
       mode: 'sunset',
-      skyTop: '#2E1065',
+      prop: 'hospital',
+      skyTop: '#311042',
       skyMid: '#9D174D',
       skyBot: '#FB923C',
       bFar: 'rgba(88, 28, 135, 0.6)',
-      bMid: 'rgba(109, 40, 217, 0.55)',
-      bNear: 'rgba(49, 16, 66, 0.85)',
-      bBorder: 'rgba(244, 114, 182, 0.4)',
+      bMid: 'rgba(248, 250, 252, 0.22)',
+      bBorder: 'rgba(244, 114, 182, 0.45)',
       road: '#3B0764',
       roadLine: '#F472B6',
       sunColor: '#FDBA74',
       dark: true,
+      rainCount: 0,
     }
   }
-  if (level <= 8) {
+  if (level <= 15) {
+    const names = ['Distrito Financiero · Noche Neón', 'Torres Tech · Noche Neón', 'Centro Bursátil · Medianoche']
     return {
-      name: 'Noche neón',
-      icon: '🌙',
+      zone: names[level - 13],
+      icon: '🌃',
       mode: 'night',
-      skyTop: '#060919',
+      prop: 'finance',
+      skyTop: '#050816',
       skyMid: '#0F172A',
       skyBot: '#1E1B4B',
-      bFar: 'rgba(30, 41, 59, 0.75)',
-      bMid: 'rgba(30, 27, 75, 0.85)',
-      bNear: 'rgba(15, 23, 42, 0.94)',
-      bBorder: 'rgba(0, 217, 255, 0.45)',
+      bFar: 'rgba(30, 41, 59, 0.8)',
+      bMid: 'rgba(15, 23, 42, 0.92)',
+      bBorder: 'rgba(0, 217, 255, 0.5)',
       road: '#0F172A',
       roadLine: '#00D9FF',
       sunColor: '#E0F2FE',
       dark: true,
+      rainCount: 0,
     }
   }
+  if (level <= 18) {
+    const names = ['Zona Industrial · Lluvia Neón', 'Data Center Cloud · Lluvia', 'Planta Energía · Chubasco']
+    return {
+      zone: names[level - 16],
+      icon: '🌧️',
+      mode: 'rain',
+      prop: 'industrial',
+      skyTop: '#090D16',
+      skyMid: '#1E293B',
+      skyBot: '#312E81',
+      bFar: 'rgba(15, 23, 42, 0.85)',
+      bMid: 'rgba(30, 41, 59, 0.92)',
+      bBorder: 'rgba(56, 189, 248, 0.5)',
+      road: '#0B1120',
+      roadLine: '#38BDF8',
+      sunColor: '#94A3B8',
+      dark: true,
+      rainCount: 55,
+    }
+  }
+  const names = ['Autopista Futurista · Tormenta', 'Meta Final · Tormenta Neón']
   return {
-    name: 'Tormenta',
+    zone: names[Math.min(1, level - 19)],
     icon: '⛈️',
     mode: 'storm',
-    skyTop: '#030712',
+    prop: 'future',
+    skyTop: '#020617',
     skyMid: '#111827',
-    skyBot: '#1E293B',
-    bFar: 'rgba(17, 24, 39, 0.82)',
-    bMid: 'rgba(30, 41, 59, 0.88)',
-    bNear: 'rgba(15, 23, 42, 0.96)',
-    bBorder: 'rgba(139, 92, 246, 0.55)',
-    road: '#0B1120',
-    roadLine: '#A855F7',
-    sunColor: '#94A3B8',
+    skyBot: '#4C1D95',
+    bFar: 'rgba(17, 24, 39, 0.88)',
+    bMid: 'rgba(30, 27, 75, 0.94)',
+    bBorder: 'rgba(168, 85, 247, 0.65)',
+    road: '#09090B',
+    roadLine: '#C084FC',
+    sunColor: '#CBD5E1',
     dark: true,
+    rainCount: 95,
   }
 }
 
 function getLevelFromScore(score) {
-  for (let i = 9; i >= 0; i--) {
+  for (let i = 19; i >= 0; i--) {
     if (score >= LEVEL_POINTS[i]) return i + 1
   }
   return 1
 }
 
-// Sintetizador Web Audio ligero (cero archivos externos)
 function playSfx(type, muted) {
   if (muted || typeof window === 'undefined') return
   const AudioCtx = window.AudioContext || window.webkitAudioContext
@@ -113,53 +186,51 @@ function playSfx(type, muted) {
 
     if (type === 'jump') {
       osc.type = 'sine'
-      osc.frequency.setValueAtTime(280, now)
-      osc.frequency.exponentialRampToValueAtTime(560, now + 0.12)
+      osc.frequency.setValueAtTime(290, now)
+      osc.frequency.exponentialRampToValueAtTime(590, now + 0.11)
       gain.gain.setValueAtTime(0.08, now)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13)
       osc.start(now)
-      osc.stop(now + 0.15)
+      osc.stop(now + 0.14)
     } else if (type === 'pickup') {
       osc.type = 'triangle'
       osc.frequency.setValueAtTime(587, now)
       osc.frequency.setValueAtTime(880, now + 0.06)
       gain.gain.setValueAtTime(0.09, now)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17)
       osc.start(now)
-      osc.stop(now + 0.2)
+      osc.stop(now + 0.18)
     } else if (type === 'levelup') {
       osc.type = 'triangle'
       osc.frequency.setValueAtTime(523, now)
-      osc.frequency.setValueAtTime(659, now + 0.08)
-      osc.frequency.setValueAtTime(784, now + 0.16)
-      gain.gain.setValueAtTime(0.1, now)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32)
+      osc.frequency.setValueAtTime(659, now + 0.07)
+      osc.frequency.setValueAtTime(784, now + 0.14)
+      gain.gain.setValueAtTime(0.09, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28)
       osc.start(now)
-      osc.stop(now + 0.34)
+      osc.stop(now + 0.3)
     } else if (type === 'hit') {
       osc.type = 'sawtooth'
-      osc.frequency.setValueAtTime(190, now)
-      osc.frequency.exponentialRampToValueAtTime(65, now + 0.28)
-      gain.gain.setValueAtTime(0.1, now)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3)
+      osc.frequency.setValueAtTime(210, now)
+      osc.frequency.exponentialRampToValueAtTime(60, now + 0.26)
+      gain.gain.setValueAtTime(0.11, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28)
       osc.start(now)
-      osc.stop(now + 0.32)
+      osc.stop(now + 0.3)
     }
-  } catch {
-    // Ignorar si el navegador bloquea audio antes de interacción
-  }
+  } catch {}
 }
 
 export default function ParallaxTechScene() {
   const sectionRef = useRef(null)
   const canvasRef = useRef(null)
 
-  const [gameState, setGameState] = useState('demo') // 'demo' | 'playing' | 'gameover' | 'victory'
+  const [gameState, setGameState] = useState('demo')
   const [hud, setHud] = useState({
     score: 0,
     highScore: 0,
     level: 1,
-    weather: getWeatherForLevel(1),
+    theme: getStageTheme(1),
   })
   const [muted, setMuted] = useState(false)
   const [endlessMode, setEndlessMode] = useState(false)
@@ -174,6 +245,7 @@ export default function ParallaxTechScene() {
     visible: true,
     player: {
       y: GROUND_Y,
+      prevY: GROUND_Y,
       vy: 0,
       jumping: false,
       ducking: false,
@@ -183,38 +255,37 @@ export default function ParallaxTechScene() {
     obstacles: [],
     collectibles: [],
     particles: [],
-    rain: Array.from({ length: 75 }, () => ({
+    rain: Array.from({ length: 100 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       len: 12 + Math.random() * 14,
-      spd: 14 + Math.random() * 8,
+      spd: 14 + Math.random() * 9,
     })),
-    stars: Array.from({ length: 48 }, () => ({
+    stars: Array.from({ length: 55 }, () => ({
       x: Math.random() * W,
-      y: 25 + Math.random() * 210,
+      y: 20 + Math.random() * 210,
       r: 0.8 + Math.random() * 1.6,
       phase: Math.random() * Math.PI * 2,
     })),
     clouds: [
-      { x: 160, y: 85, w: 110, spd: 0.35 },
-      { x: 520, y: 125, w: 135, spd: 0.25 },
-      { x: 920, y: 75, w: 100, spd: 0.4 },
+      { x: 160, y: 80, w: 115, spd: 0.35 },
+      { x: 520, y: 120, w: 140, spd: 0.25 },
+      { x: 920, y: 70, w: 105, spd: 0.4 },
     ],
     farBuildings: Array.from({ length: 12 }, (_, i) => ({
       x: i * 130,
       w: 75 + (i % 3) * 28,
-      h: 120 + ((i * 53) % 130),
+      h: 120 + ((i * 53) % 140),
     })),
     midBuildings: Array.from({ length: 9 }, (_, i) => ({
       x: i * 175,
-      w: 110 + (i % 2) * 35,
-      h: 140 + ((i * 67) % 115),
-      hasCheck: i % 3 === 1,
+      w: 115 + (i % 2) * 35,
+      h: 145 + ((i * 67) % 120),
+      idx: i,
     })),
-    trees: Array.from({ length: 10 }, (_, i) => ({
-      x: i * 155 + 40,
-      r: 22 + (i % 3) * 7,
-      pink: i % 2 === 0,
+    props: Array.from({ length: 8 }, (_, i) => ({
+      x: i * 210 + 50,
+      idx: i,
     })),
     spawnTimer: 65,
     pickupTimer: 95,
@@ -246,6 +317,7 @@ export default function ParallaxTechScene() {
     s.endless = keepEndless
     s.player = {
       y: GROUND_Y,
+      prevY: GROUND_Y,
       vy: 0,
       jumping: false,
       ducking: false,
@@ -255,17 +327,17 @@ export default function ParallaxTechScene() {
     s.obstacles = []
     s.collectibles = []
     s.particles = []
-    s.spawnTimer = 55
+    s.spawnTimer = 52
     s.pickupTimer = 70
-    s.bannerTimer = 90
-    s.bannerText = 'NIVEL 1 · DÍA DESPEJADO'
+    s.bannerTimer = 95
+    s.bannerText = 'NIVEL 1/20 · RESIDENCIAL · MAÑANA'
     setEndlessMode(keepEndless)
     setGameState('playing')
     setHud(h => ({
       ...h,
       score: 0,
       level: 1,
-      weather: getWeatherForLevel(1),
+      theme: getStageTheme(1),
     }))
   }, [])
 
@@ -278,7 +350,7 @@ export default function ParallaxTechScene() {
 
     const p = s.player
     if (!p.jumping || p.jumpCount < 2) {
-      p.vy = p.jumpCount === 0 ? -15.5 : -13.2
+      p.vy = p.jumpCount === 0 ? -15.6 : -13.2
       p.jumping = true
       p.ducking = false
       p.jumpCount += 1
@@ -291,7 +363,7 @@ export default function ParallaxTechScene() {
           vx: -2 - Math.random() * 2,
           vy: (Math.random() - 0.5) * 2,
           r: 2.5 + Math.random() * 2.5,
-          alpha: 0.8,
+          alpha: 0.85,
           color: '#00D9FF',
         })
       }
@@ -302,12 +374,11 @@ export default function ParallaxTechScene() {
     const s = stateRef.current
     if (s.mode !== 'playing') return
     s.player.ducking = active
-    if (active && s.player.jumping && s.player.vy < 10) {
-      s.player.vy = 11
+    if (active && s.player.jumping && s.player.vy < 11) {
+      s.player.vy = 11.5
     }
   }, [])
 
-  // Controles de teclado
   useEffect(() => {
     const onKeyDown = (e) => {
       const s = stateRef.current
@@ -343,7 +414,6 @@ export default function ParallaxTechScene() {
     }
   }, [triggerJump, setDuck, resetAndPlay])
 
-  // Pausar render cuando la sección sale del viewport
   useEffect(() => {
     const el = sectionRef.current
     if (!el) return
@@ -357,7 +427,6 @@ export default function ParallaxTechScene() {
     return () => obs.disconnect()
   }, [])
 
-  // Bucle principal 60 FPS en Canvas
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -372,36 +441,24 @@ export default function ParallaxTechScene() {
     let lastTime = performance.now()
 
     function spawnObstacle(s) {
-      const types = ['BUG', '404', 'SERVER', 'BARRICADE']
-      if (s.level >= 2) types.push('DRONE')
-      const type = types[Math.floor(Math.random() * types.length)]
+      const pool = ['BUG', '404', 'CONE', 'HYDRANT', 'FENCE', 'BARRICADE', 'SIGN']
+      if (s.level >= 2) pool.push('DRONE')
+      if (s.level >= 4) pool.push('SERVER')
+      const type = pool[Math.floor(Math.random() * pool.length)]
 
-      if (type === 'DRONE') {
-        s.obstacles.push({
-          type,
-          x: W + 60,
-          y: GROUND_Y - 76, // Obliga a agacharse o hacer doble salto
-          w: 58,
-          h: 34,
-          bob: Math.random() * Math.PI * 2,
-        })
-      } else if (type === 'SERVER') {
-        s.obstacles.push({
-          type,
-          x: W + 60,
-          y: GROUND_Y - 62,
-          w: 44,
-          h: 62,
-        })
-      } else {
-        s.obstacles.push({
-          type,
-          x: W + 60,
-          y: GROUND_Y - 46,
-          w: 54,
-          h: 46,
-        })
+      const defs = {
+        DRONE:     { y: GROUND_Y - 78, w: 60, h: 34, bob: Math.random() * Math.PI * 2 },
+        SERVER:    { y: GROUND_Y - 64, w: 46, h: 64 },
+        CONE:      { y: GROUND_Y - 42, w: 36, h: 42 },
+        HYDRANT:   { y: GROUND_Y - 44, w: 34, h: 44 },
+        FENCE:     { y: GROUND_Y - 46, w: 72, h: 46 },
+        SIGN:      { y: GROUND_Y - 66, w: 34, h: 66 },
+        BARRICADE: { y: GROUND_Y - 44, w: 62, h: 44 },
+        '404':     { y: GROUND_Y - 48, w: 54, h: 48 },
+        BUG:       { y: GROUND_Y - 46, w: 52, h: 46 },
       }
+      const d = defs[type]
+      s.obstacles.push({ type, x: W + 60, ...d })
     }
 
     function spawnPickup(s) {
@@ -409,12 +466,125 @@ export default function ParallaxTechScene() {
       s.collectibles.push({
         x: W + 60,
         y: high ? GROUND_Y - 125 : GROUND_Y - 52,
-        r: 18,
         bob: Math.random() * Math.PI * 2,
       })
     }
 
-    function drawCyclist(p, weather, frame) {
+    function drawBackgroundProp(pr, theme) {
+      const x = pr.x
+      const p = theme.prop
+
+      if (p === 'park') {
+        // Árbol de parque + banca
+        ctx.strokeStyle = '#94A3B8'
+        ctx.lineWidth = 3
+        ctx.beginPath()
+        ctx.moveTo(x, GROUND_Y)
+        ctx.lineTo(x, GROUND_Y - 52)
+        ctx.stroke()
+        ctx.fillStyle = pr.idx % 2 === 0 ? 'rgba(52, 211, 153, 0.38)' : 'rgba(59, 130, 246, 0.32)'
+        ctx.beginPath()
+        ctx.arc(x, GROUND_Y - 68, 28, 0, Math.PI * 2)
+        ctx.fill()
+        // Banca
+        ctx.fillStyle = '#B45309'
+        ctx.fillRect(x + 36, GROUND_Y - 18, 42, 6)
+        ctx.fillRect(x + 42, GROUND_Y - 12, 5, 12)
+        ctx.fillRect(x + 68, GROUND_Y - 12, 5, 12)
+      } else if (p === 'edu') {
+        // Bus escolar estacionado
+        if (pr.idx % 2 === 0) {
+          ctx.fillStyle = '#FACC15'
+          ctx.beginPath()
+          ctx.roundRect(x, GROUND_Y - 48, 95, 38, 8)
+          ctx.fill()
+          ctx.fillStyle = '#1E293B'
+          ctx.fillRect(x + 10, GROUND_Y - 40, 18, 14)
+          ctx.fillRect(x + 34, GROUND_Y - 40, 18, 14)
+          ctx.fillRect(x + 58, GROUND_Y - 40, 18, 14)
+          ctx.beginPath()
+          ctx.arc(x + 22, GROUND_Y - 8, 8, 0, Math.PI * 2)
+          ctx.arc(x + 74, GROUND_Y - 8, 8, 0, Math.PI * 2)
+          ctx.fill()
+        } else {
+          // Reloj de campus
+          ctx.fillStyle = '#64748B'
+          ctx.fillRect(x + 20, GROUND_Y - 72, 6, 72)
+          ctx.fillStyle = '#FFFFFF'
+          ctx.strokeStyle = '#2563EB'
+          ctx.lineWidth = 2.5
+          ctx.beginPath()
+          ctx.arc(x + 23, GROUND_Y - 78, 14, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+        }
+      } else if (p === 'mall') {
+        // Letrero luminoso / vitrina
+        ctx.fillStyle = '#1E1B4B'
+        ctx.fillRect(x + 24, GROUND_Y - 75, 5, 75)
+        ctx.fillStyle = pr.idx % 2 === 0 ? '#EC4899' : '#3B82F6'
+        ctx.beginPath()
+        ctx.roundRect(x, GROUND_Y - 95, 56, 24, 6)
+        ctx.fill()
+        ctx.fillStyle = '#FFFFFF'
+        ctx.font = 'bold 9px "JetBrains Mono", monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText(pr.idx % 2 === 0 ? 'SHOP' : 'MALL', x + 28, GROUND_Y - 79)
+      } else if (p === 'hospital') {
+        // Ambulancia / Cruz médica
+        if (pr.idx % 2 === 0) {
+          ctx.fillStyle = '#F8FAFC'
+          ctx.strokeStyle = '#CBD5E1'
+          ctx.lineWidth = 1.5
+          ctx.beginPath()
+          ctx.roundRect(x, GROUND_Y - 44, 86, 34, 7)
+          ctx.fill()
+          ctx.stroke()
+          ctx.fillStyle = '#EF4444'
+          ctx.fillRect(x + 36, GROUND_Y - 36, 4, 16)
+          ctx.fillRect(x + 30, GROUND_Y - 30, 16, 4)
+          ctx.fillStyle = '#3B82F6'
+          ctx.fillRect(x + 38, GROUND_Y - 49, 10, 5)
+          ctx.fillStyle = '#0F172A'
+          ctx.beginPath()
+          ctx.arc(x + 20, GROUND_Y - 8, 8, 0, Math.PI * 2)
+          ctx.arc(x + 66, GROUND_Y - 8, 8, 0, Math.PI * 2)
+          ctx.fill()
+        } else {
+          ctx.fillStyle = '#EF4444'
+          ctx.fillRect(x + 20, GROUND_Y - 72, 8, 26)
+          ctx.fillRect(x + 11, GROUND_Y - 63, 26, 8)
+        }
+      } else if (p === 'finance' || p === 'future') {
+        // Poste neón futurista
+        ctx.strokeStyle = '#00D9FF'
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        ctx.moveTo(x + 20, GROUND_Y)
+        ctx.lineTo(x + 20, GROUND_Y - 80)
+        ctx.lineTo(x + 38, GROUND_Y - 80)
+        ctx.stroke()
+        ctx.fillStyle = '#00D9FF'
+        ctx.beginPath()
+        ctx.arc(x + 38, GROUND_Y - 77, 4, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (p === 'industrial') {
+        // Antena / torre cloud
+        ctx.strokeStyle = '#64748B'
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        ctx.moveTo(x + 10, GROUND_Y)
+        ctx.lineTo(x + 25, GROUND_Y - 85)
+        ctx.lineTo(x + 40, GROUND_Y)
+        ctx.stroke()
+        ctx.fillStyle = '#F43F5E'
+        ctx.beginPath()
+        ctx.arc(x + 25, GROUND_Y - 88, 4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    function drawCyclist(p, theme, frame) {
       const duck = p.ducking && !p.jumping
       const bodyOffsetY = duck ? 16 : 0
       const bikeY = p.y
@@ -422,38 +592,34 @@ export default function ParallaxTechScene() {
       ctx.save()
       ctx.translate(PLAYER_X, bikeY)
 
-      // Faro nocturno en Noche Neón / Tormenta
-      if (weather.mode === 'night' || weather.mode === 'storm') {
-        const beam = ctx.createLinearGradient(28, -32 + bodyOffsetY, 270, -10)
-        beam.addColorStop(0, 'rgba(0, 217, 255, 0.42)')
+      if (theme.dark) {
+        const beam = ctx.createLinearGradient(28, -32 + bodyOffsetY, 275, -10)
+        beam.addColorStop(0, 'rgba(0, 217, 255, 0.44)')
         beam.addColorStop(1, 'rgba(0, 217, 255, 0)')
         ctx.fillStyle = beam
         ctx.beginPath()
         ctx.moveTo(28, -32 + bodyOffsetY)
-        ctx.lineTo(270, -68)
-        ctx.lineTo(270, 12)
+        ctx.lineTo(275, -70)
+        ctx.lineTo(275, 14)
         ctx.closePath()
         ctx.fill()
       }
 
-      // Sombra en el suelo
       const shadowScale = Math.max(0.35, 1 - (GROUND_Y - bikeY) / 220)
       ctx.fillStyle = 'rgba(15, 23, 42, 0.16)'
       ctx.beginPath()
       ctx.ellipse(0, GROUND_Y - bikeY + 4, 38 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2)
       ctx.fill()
 
-      // Ruedas trasera (-28) y delantera (+28)
       const drawWheel = (wx, hubColor) => {
         ctx.save()
         ctx.translate(wx, -18)
         ctx.rotate(p.wheelAngle)
-        ctx.strokeStyle = weather.dark ? '#E2E8F0' : '#0F172A'
+        ctx.strokeStyle = theme.dark ? '#E2E8F0' : '#0F172A'
         ctx.lineWidth = 4
         ctx.beginPath()
         ctx.arc(0, 0, 18, 0, Math.PI * 2)
         ctx.stroke()
-
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)'
         ctx.lineWidth = 1.5
         ctx.beginPath()
@@ -462,7 +628,6 @@ export default function ParallaxTechScene() {
         ctx.moveTo(0, -16)
         ctx.lineTo(0, 16)
         ctx.stroke()
-
         ctx.fillStyle = hubColor
         ctx.beginPath()
         ctx.arc(0, 0, 4.5, 0, Math.PI * 2)
@@ -472,8 +637,7 @@ export default function ParallaxTechScene() {
       drawWheel(-28, '#3B82F6')
       drawWheel(28, '#EC4899')
 
-      // Cuadro de bicicleta
-      ctx.strokeStyle = weather.dark ? '#F8FAFC' : '#0F172A'
+      ctx.strokeStyle = theme.dark ? '#F8FAFC' : '#0F172A'
       ctx.lineWidth = 3.5
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
@@ -489,7 +653,6 @@ export default function ParallaxTechScene() {
       ctx.lineTo(23, -46 + bodyOffsetY * 0.4)
       ctx.stroke()
 
-      // Ciclista (torso degradado azul-violeta)
       const torsoGrad = ctx.createLinearGradient(-15, -62, 16, -34)
       torsoGrad.addColorStop(0, '#3B82F6')
       torsoGrad.addColorStop(1, '#8B5CF6')
@@ -498,19 +661,16 @@ export default function ParallaxTechScene() {
       ctx.translate(-4, -42 + bodyOffsetY)
       ctx.rotate(duck ? 0.45 : Math.sin(frame * 0.15) * 0.04)
 
-      // Torso
       ctx.fillStyle = torsoGrad
       ctx.beginPath()
       ctx.roundRect(-8, -22, 24, 15, 7)
       ctx.fill()
 
-      // Cabeza / Casco aerodinámico
-      ctx.fillStyle = weather.dark ? '#00D9FF' : '#0F172A'
+      ctx.fillStyle = theme.dark ? '#00D9FF' : '#0F172A'
       ctx.beginPath()
       ctx.arc(10, -29, 8.5, 0, Math.PI * 2)
       ctx.fill()
 
-      // Visor cian
       ctx.fillStyle = '#38BDF8'
       ctx.beginPath()
       ctx.roundRect(12, -32, 7, 4, 2)
@@ -520,12 +680,62 @@ export default function ParallaxTechScene() {
       ctx.restore()
     }
 
-    function drawObstacle(ob, weather) {
+    function drawObstacle(ob, theme) {
       ctx.save()
       const y = ob.type === 'DRONE' ? ob.y + Math.sin(ob.bob) * 6 : ob.y
 
-      if (ob.type === 'DRONE') {
-        // Dron volador neón
+      if (ob.type === 'CONE') {
+        ctx.fillStyle = '#EA580C'
+        ctx.fillRect(ob.x, y + ob.h - 7, ob.w, 7)
+        ctx.fillStyle = '#F97316'
+        ctx.beginPath()
+        ctx.moveTo(ob.x + 4, y + ob.h - 7)
+        ctx.lineTo(ob.x + ob.w / 2 - 4, y)
+        ctx.lineTo(ob.x + ob.w / 2 + 4, y)
+        ctx.lineTo(ob.x + ob.w - 4, y + ob.h - 7)
+        ctx.closePath()
+        ctx.fill()
+        ctx.fillStyle = '#FFFFFF'
+        ctx.fillRect(ob.x + 9, y + 16, ob.w - 18, 6)
+      } else if (ob.type === 'HYDRANT') {
+        ctx.fillStyle = '#DC2626'
+        ctx.beginPath()
+        ctx.roundRect(ob.x + 6, y + 8, ob.w - 12, ob.h - 8, 5)
+        ctx.fill()
+        ctx.fillStyle = '#991B1B'
+        ctx.beginPath()
+        ctx.arc(ob.x + ob.w / 2, y + 8, 9, Math.PI, 0)
+        ctx.fill()
+        ctx.fillStyle = '#CBD5E1'
+        ctx.fillRect(ob.x + 1, y + 16, 6, 8)
+        ctx.fillRect(ob.x + ob.w - 7, y + 16, 6, 8)
+      } else if (ob.type === 'FENCE') {
+        ctx.strokeStyle = '#64748B'
+        ctx.lineWidth = 3.5
+        ctx.strokeRect(ob.x + 3, y + 4, ob.w - 6, ob.h - 4)
+        ctx.beginPath()
+        for (let sx = ob.x + 15; sx < ob.x + ob.w - 6; sx += 12) {
+          ctx.moveTo(sx, y + 4)
+          ctx.lineTo(sx, y + ob.h)
+        }
+        ctx.stroke()
+        ctx.fillStyle = '#F59E0B'
+        ctx.fillRect(ob.x, y, ob.w, 8)
+      } else if (ob.type === 'SIGN') {
+        ctx.fillStyle = '#475569'
+        ctx.fillRect(ob.x + ob.w / 2 - 2.5, y + 24, 5, ob.h - 24)
+        ctx.fillStyle = '#EF4444'
+        ctx.beginPath()
+        ctx.moveTo(ob.x + ob.w / 2, y)
+        ctx.lineTo(ob.x + ob.w, y + 26)
+        ctx.lineTo(ob.x, y + 26)
+        ctx.closePath()
+        ctx.fill()
+        ctx.fillStyle = '#FFFFFF'
+        ctx.font = 'bold 12px monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText('!', ob.x + ob.w / 2, y + 22)
+      } else if (ob.type === 'DRONE') {
         ctx.fillStyle = '#1E1B4B'
         ctx.strokeStyle = '#EC4899'
         ctx.lineWidth = 2
@@ -533,36 +743,30 @@ export default function ParallaxTechScene() {
         ctx.roundRect(ob.x, y, ob.w, ob.h, 10)
         ctx.fill()
         ctx.stroke()
-
-        // Hélices
         ctx.fillStyle = '#00D9FF'
         ctx.fillRect(ob.x + 4, y - 5, 16, 3)
         ctx.fillRect(ob.x + ob.w - 20, y - 5, 16, 3)
-
         ctx.fillStyle = '#FFFFFF'
         ctx.font = 'bold 10px "JetBrains Mono", monospace'
         ctx.textAlign = 'center'
         ctx.fillText('DRONE', ob.x + ob.w / 2, y + 21)
       } else if (ob.type === 'SERVER') {
-        ctx.fillStyle = weather.dark ? '#1E293B' : '#0F172A'
+        ctx.fillStyle = theme.dark ? '#1E293B' : '#0F172A'
         ctx.strokeStyle = '#EF4444'
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.roundRect(ob.x, y, ob.w, ob.h, 8)
         ctx.fill()
         ctx.stroke()
-
-        // Luces de servidor caído
         ctx.fillStyle = '#EF4444'
         ctx.beginPath()
         ctx.arc(ob.x + 12, y + 15, 3, 0, Math.PI * 2)
         ctx.arc(ob.x + 12, y + 30, 3, 0, Math.PI * 2)
         ctx.fill()
-
         ctx.fillStyle = '#FCA5A5'
         ctx.font = 'bold 9px "JetBrains Mono", monospace'
         ctx.textAlign = 'center'
-        ctx.fillText('DOWN', ob.x + ob.w / 2, y + 50)
+        ctx.fillText('DOWN', ob.x + ob.w / 2, y + 52)
       } else if (ob.type === '404') {
         const g = ctx.createLinearGradient(ob.x, y, ob.x + ob.w, y + ob.h)
         g.addColorStop(0, '#F59E0B')
@@ -571,11 +775,10 @@ export default function ParallaxTechScene() {
         ctx.beginPath()
         ctx.roundRect(ob.x, y, ob.w, ob.h, 10)
         ctx.fill()
-
         ctx.fillStyle = '#FFFFFF'
         ctx.font = '800 14px "JetBrains Mono", monospace'
         ctx.textAlign = 'center'
-        ctx.fillText('404', ob.x + ob.w / 2, y + 28)
+        ctx.fillText('404', ob.x + ob.w / 2, y + 29)
       } else if (ob.type === 'BARRICADE') {
         ctx.fillStyle = '#7C3AED'
         ctx.beginPath()
@@ -585,7 +788,6 @@ export default function ParallaxTechScene() {
         ctx.fillRect(ob.x + 6, y + 10, ob.w - 12, 6)
         ctx.fillRect(ob.x + 6, y + 24, ob.w - 12, 6)
       } else {
-        // BUG
         const g = ctx.createLinearGradient(ob.x, y, ob.x + ob.w, y + ob.h)
         g.addColorStop(0, '#EC4899')
         g.addColorStop(1, '#9333EA')
@@ -593,7 +795,6 @@ export default function ParallaxTechScene() {
         ctx.beginPath()
         ctx.roundRect(ob.x, y, ob.w, ob.h, 10)
         ctx.fill()
-
         ctx.fillStyle = '#FFFFFF'
         ctx.font = '800 12px "JetBrains Mono", monospace'
         ctx.textAlign = 'center'
@@ -610,11 +811,10 @@ export default function ParallaxTechScene() {
 
       if (s.visible) {
         s.frame += 1
-        const weather = getWeatherForLevel(s.level)
-        const baseSpeed = 5.4 + (s.level - 1) * 0.72
+        const theme = getStageTheme(s.level)
+        const baseSpeed = 5.2 + (s.level - 1) * 0.38
         const speed = s.mode === 'gameover' || s.mode === 'victory' ? 0 : baseSpeed * dt
 
-        // ── Actualizar mundo ──────────────────────────────────────
         for (const c of s.clouds) {
           c.x -= c.spd * dt + speed * 0.12
           if (c.x + c.w < -40) c.x = W + 60
@@ -627,23 +827,22 @@ export default function ParallaxTechScene() {
           b.x -= speed * 0.5
           if (b.x + b.w < -20) b.x += 9 * 175
         }
-        for (const t of s.trees) {
-          t.x -= speed * 0.78
-          if (t.x + t.r < -30) t.x += 10 * 155
+        for (const pr of s.props) {
+          pr.x -= speed * 0.78
+          if (pr.x < -120) pr.x += 8 * 210
         }
 
-        // ── Jugador y física ──────────────────────────────────────
         const p = s.player
+        p.prevY = p.y
         p.wheelAngle += speed * 0.055
 
         if (s.mode === 'demo') {
-          // Auto-demo: salta automáticamente obstáculos cercanos
           const upcoming = s.obstacles.find(o => o.x > PLAYER_X && o.x < PLAYER_X + 165)
           if (upcoming && !p.jumping) {
             if (upcoming.type === 'DRONE') {
               p.ducking = true
             } else {
-              p.vy = -15
+              p.vy = -15.2
               p.jumping = true
               p.ducking = false
             }
@@ -663,37 +862,34 @@ export default function ParallaxTechScene() {
           }
         }
 
-        // ── Obstáculos y Collectibles ─────────────────────────────
         if (s.mode === 'playing' || s.mode === 'demo') {
           s.spawnTimer -= dt
           if (s.spawnTimer <= 0) {
             spawnObstacle(s)
-            const minGap = Math.max(40, 88 - s.level * 4.5)
-            s.spawnTimer = minGap + Math.random() * 48
+            const minGap = Math.max(34, 86 - s.level * 2.4)
+            s.spawnTimer = minGap + Math.random() * 44
           }
 
           s.pickupTimer -= dt
           if (s.pickupTimer <= 0) {
             spawnPickup(s)
-            s.pickupTimer = 95 + Math.random() * 75
+            s.pickupTimer = 90 + Math.random() * 70
           }
 
-          // Puntuación continua y subida de nivel
           if (s.mode === 'playing') {
-            s.score += dt * (1.2 + s.level * 0.15)
+            s.score += dt * (1.25 + s.level * 0.11)
             const rounded = Math.floor(s.score)
-            const nextLevel = s.endless ? Math.min(10, getLevelFromScore(rounded)) : getLevelFromScore(rounded)
+            const nextLevel = s.endless ? Math.min(20, getLevelFromScore(rounded)) : getLevelFromScore(rounded)
 
             if (nextLevel > s.level) {
               s.level = nextLevel
-              const nw = getWeatherForLevel(nextLevel)
-              s.bannerTimer = 110
-              s.bannerText = `NIVEL ${nextLevel}/10 · ${nw.name.toUpperCase()}`
+              const nt = getStageTheme(nextLevel)
+              s.bannerTimer = 105
+              s.bannerText = `NIVEL ${nextLevel}/20 · ${nt.zone.toUpperCase()}`
               playSfx('levelup', s.muted)
             }
 
-            // Victoria al completar Nivel 10 (5800 pts) si no está en endless
-            if (!s.endless && rounded >= LEVEL_POINTS[10]) {
+            if (!s.endless && rounded >= LEVEL_POINTS[20]) {
               s.mode = 'victory'
               if (rounded > s.highScore) {
                 s.highScore = rounded
@@ -708,19 +904,21 @@ export default function ParallaxTechScene() {
                 score: rounded,
                 highScore: Math.max(s.highScore, rounded),
                 level: s.level,
-                weather: getWeatherForLevel(s.level),
+                theme: getStageTheme(s.level),
               })
             }
           }
         }
 
-        // Hitbox del jugador
-        const playerTop = p.y - (p.ducking && !p.jumping ? 46 : 68)
+        // Hitbox mortal total (barrido vertical continuo: sin poder pisar bloques!)
+        const hCurr = p.ducking && !p.jumping ? 46 : 70
+        const minTop = Math.min(p.prevY, p.y) - hCurr
+        const maxBot = Math.max(p.prevY, p.y)
         const playerBox = {
-          x: PLAYER_X - 24,
-          y: playerTop,
-          w: 48,
-          h: p.y - playerTop - 4,
+          x: PLAYER_X - 30,
+          y: minTop,
+          w: 60,
+          h: maxBot - minTop,
         }
 
         for (let i = s.obstacles.length - 1; i >= 0; i--) {
@@ -735,10 +933,10 @@ export default function ParallaxTechScene() {
           if (s.mode === 'playing') {
             const oy = ob.type === 'DRONE' ? ob.y + Math.sin(ob.bob) * 6 : ob.y
             const hit =
-              playerBox.x < ob.x + ob.w - 6 &&
-              playerBox.x + playerBox.w > ob.x + 6 &&
-              playerBox.y < oy + ob.h - 4 &&
-              playerBox.y + playerBox.h > oy + 4
+              playerBox.x < ob.x + ob.w - 3 &&
+              playerBox.x + playerBox.w > ob.x + 3 &&
+              playerBox.y < oy + ob.h &&
+              playerBox.y + playerBox.h > oy + 2
 
             if (hit) {
               s.mode = 'gameover'
@@ -752,7 +950,7 @@ export default function ParallaxTechScene() {
                 score: finalScore,
                 highScore: s.highScore,
                 level: s.level,
-                weather,
+                theme,
               })
               setGameState('gameover')
             }
@@ -792,7 +990,6 @@ export default function ParallaxTechScene() {
           }
         }
 
-        // Partículas
         for (let i = s.particles.length - 1; i >= 0; i--) {
           const pt = s.particles[i]
           pt.x += pt.vx * dt
@@ -801,15 +998,15 @@ export default function ParallaxTechScene() {
           if (pt.alpha <= 0) s.particles.splice(i, 1)
         }
 
-        // Lluvia y relámpagos en Tormenta (Niveles 9-10)
-        if (weather.mode === 'storm') {
-          for (const r of s.rain) {
+        if (theme.rainCount > 0) {
+          for (let i = 0; i < theme.rainCount; i++) {
+            const r = s.rain[i]
             r.x -= r.spd * 0.32 * dt
             r.y += r.spd * dt
             if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 160) }
             if (r.x < -20) r.x = W + 20
           }
-          if (Math.random() < 0.008) s.lightningAlpha = 0.45
+          if (theme.mode === 'storm' && Math.random() < 0.009) s.lightningAlpha = 0.45
           s.lightningAlpha = Math.max(0, s.lightningAlpha - 0.03 * dt)
         }
 
@@ -819,16 +1016,14 @@ export default function ParallaxTechScene() {
         ctx.save()
         ctx.scale(dpr, dpr)
 
-        // Cielo
         const skyGrad = ctx.createLinearGradient(0, 0, W * 0.4, H)
-        skyGrad.addColorStop(0, weather.skyTop)
-        skyGrad.addColorStop(0.55, weather.skyMid)
-        skyGrad.addColorStop(1, weather.skyBot)
+        skyGrad.addColorStop(0, theme.skyTop)
+        skyGrad.addColorStop(0.55, theme.skyMid)
+        skyGrad.addColorStop(1, theme.skyBot)
         ctx.fillStyle = skyGrad
         ctx.fillRect(0, 0, W, H)
 
-        // Estrellas en noche/tormenta
-        if (weather.mode === 'night' || weather.mode === 'storm') {
+        if (theme.dark) {
           for (const st of s.stars) {
             ctx.fillStyle = `rgba(255,255,255,${0.35 + Math.sin(s.frame * 0.05 + st.phase) * 0.35})`
             ctx.beginPath()
@@ -837,78 +1032,54 @@ export default function ParallaxTechScene() {
           }
         }
 
-        // Sol / Luna
         ctx.save()
-        ctx.fillStyle = weather.sunColor
-        ctx.shadowColor = weather.sunColor
-        ctx.shadowBlur = weather.dark ? 32 : 20
+        ctx.fillStyle = theme.sunColor
+        ctx.shadowColor = theme.sunColor
+        ctx.shadowBlur = theme.dark ? 32 : 20
         ctx.beginPath()
-        ctx.arc(980, 105, 36, 0, Math.PI * 2)
+        ctx.arc(980, 102, 36, 0, Math.PI * 2)
         ctx.fill()
         ctx.restore()
 
-        // Nubes
-        ctx.fillStyle = weather.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.75)'
+        ctx.fillStyle = theme.dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.75)'
         for (const c of s.clouds) {
           ctx.beginPath()
           ctx.roundRect(c.x, c.y, c.w, 26, 13)
           ctx.fill()
         }
 
-        // Edificios lejanos
-        ctx.fillStyle = weather.bFar
+        ctx.fillStyle = theme.bFar
         for (const b of s.farBuildings) {
           ctx.beginPath()
           ctx.roundRect(b.x, GROUND_Y - b.h, b.w, b.h, [10, 10, 0, 0])
           ctx.fill()
         }
 
-        // Edificios medios + detalles
         for (const b of s.midBuildings) {
-          ctx.fillStyle = weather.bMid
-          ctx.strokeStyle = weather.bBorder
+          ctx.fillStyle = theme.bMid
+          ctx.strokeStyle = theme.bBorder
           ctx.lineWidth = 1.2
           ctx.beginPath()
           ctx.roundRect(b.x, GROUND_Y - b.h, b.w, b.h, [12, 12, 0, 0])
           ctx.fill()
           ctx.stroke()
 
-          // Ventanas / líneas
-          ctx.fillStyle = weather.mode === 'night'
-            ? 'rgba(0, 217, 255, 0.55)'
-            : weather.dark
+          ctx.fillStyle = theme.mode === 'night' || theme.mode === 'storm'
+            ? 'rgba(0, 217, 255, 0.5)'
+            : theme.dark
             ? 'rgba(244, 114, 182, 0.35)'
             : 'rgba(139, 92, 246, 0.25)'
           ctx.fillRect(b.x + 16, GROUND_Y - b.h + 22, b.w - 32, 7)
           ctx.fillRect(b.x + 16, GROUND_Y - b.h + 38, (b.w - 32) * 0.65, 7)
-
-          if (b.hasCheck) {
-            ctx.fillStyle = weather.dark ? 'rgba(0, 217, 255, 0.25)' : 'rgba(59, 130, 246, 0.16)'
-            ctx.beginPath()
-            ctx.arc(b.x + b.w / 2, GROUND_Y - b.h / 2 + 10, 18, 0, Math.PI * 2)
-            ctx.fill()
-          }
         }
 
-        // Árboles circulares translúcidos
-        for (const t of s.trees) {
-          ctx.strokeStyle = weather.dark ? 'rgba(148,163,184,0.4)' : '#94A3B8'
-          ctx.lineWidth = 2.5
-          ctx.beginPath()
-          ctx.moveTo(t.x, GROUND_Y)
-          ctx.lineTo(t.x, GROUND_Y - 46)
-          ctx.stroke()
-
-          ctx.fillStyle = t.pink ? 'rgba(236, 72, 153, 0.28)' : 'rgba(59, 130, 246, 0.28)'
-          ctx.beginPath()
-          ctx.arc(t.x, GROUND_Y - 58, t.r, 0, Math.PI * 2)
-          ctx.fill()
+        for (const pr of s.props) {
+          drawBackgroundProp(pr, theme)
         }
 
-        // Carretera + línea de flujo de datos
-        ctx.fillStyle = weather.road
+        ctx.fillStyle = theme.road
         ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y)
-        ctx.strokeStyle = weather.roadLine
+        ctx.strokeStyle = theme.roadLine
         ctx.lineWidth = 3
         ctx.setLineDash([28, 20])
         ctx.lineDashOffset = (s.frame * speed * 0.9) % 48
@@ -918,7 +1089,6 @@ export default function ParallaxTechScene() {
         ctx.stroke()
         ctx.setLineDash([])
 
-        // Ítems DEPLOY OK
         for (const c of s.collectibles) {
           const cy = c.y + Math.sin(c.bob) * 5
           ctx.save()
@@ -929,7 +1099,6 @@ export default function ParallaxTechScene() {
           ctx.roundRect(c.x - 42, cy - 14, 84, 28, 14)
           ctx.fill()
           ctx.stroke()
-
           ctx.fillStyle = '#059669'
           ctx.font = 'bold 10px "JetBrains Mono", monospace'
           ctx.textAlign = 'center'
@@ -937,15 +1106,12 @@ export default function ParallaxTechScene() {
           ctx.restore()
         }
 
-        // Obstáculos
         for (const ob of s.obstacles) {
-          drawObstacle(ob, weather)
+          drawObstacle(ob, theme)
         }
 
-        // Ciclista
-        drawCyclist(p, weather, s.frame)
+        drawCyclist(p, theme, s.frame)
 
-        // Partículas
         for (const pt of s.particles) {
           ctx.save()
           ctx.globalAlpha = pt.alpha
@@ -956,12 +1122,12 @@ export default function ParallaxTechScene() {
           ctx.restore()
         }
 
-        // Lluvia + relámpagos (Niveles 9-10)
-        if (weather.mode === 'storm') {
+        if (theme.rainCount > 0) {
           ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)'
           ctx.lineWidth = 1.4
           ctx.beginPath()
-          for (const r of s.rain) {
+          for (let i = 0; i < theme.rainCount; i++) {
+            const r = s.rain[i]
             ctx.moveTo(r.x, r.y)
             ctx.lineTo(r.x - r.len * 0.32, r.y + r.len)
           }
@@ -973,19 +1139,18 @@ export default function ParallaxTechScene() {
           }
         }
 
-        // Banner transitorio de subida de nivel
         if (s.bannerTimer > 0 && s.mode === 'playing') {
           const alpha = Math.min(1, s.bannerTimer / 25)
           ctx.save()
           ctx.globalAlpha = alpha
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'
           ctx.beginPath()
-          ctx.roundRect(W / 2 - 185, 58, 370, 40, 20)
+          ctx.roundRect(W / 2 - 220, 56, 440, 40, 20)
           ctx.fill()
           ctx.fillStyle = '#FFFFFF'
-          ctx.font = 'bold 13px "JetBrains Mono", monospace'
+          ctx.font = 'bold 12px "JetBrains Mono", monospace'
           ctx.textAlign = 'center'
-          ctx.fillText(s.bannerText, W / 2, 83)
+          ctx.fillText(s.bannerText, W / 2, 80)
           ctx.restore()
         }
 
@@ -1005,7 +1170,6 @@ export default function ParallaxTechScene() {
       id="workflow"
       className="relative py-20 sm:py-24 px-6 bg-white overflow-hidden"
     >
-      {/* Transición Aurora superior suave */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-60"
         style={{
@@ -1016,12 +1180,11 @@ export default function ParallaxTechScene() {
       />
 
       <div className="max-w-7xl mx-auto">
-        {/* Encabezado de sección */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-4 text-xs font-mono font-semibold uppercase tracking-widest bg-white/80 backdrop-blur-md border border-slate-200/80 text-[#3B82F6] shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-[#EC4899] animate-pulse" />
-              Mini-Juego Interactivo · 10 Niveles · 60 FPS
+              Mini-Juego Interactivo · 20 Niveles · 60 FPS
             </div>
             <h2 className="text-3xl sm:text-5xl font-black text-[#0F172A] leading-tight tracking-tight">
               Ingeniería que fluye{' '}
@@ -1037,28 +1200,25 @@ export default function ParallaxTechScene() {
             </h2>
           </div>
           <p className="text-[#475569] text-base sm:text-lg max-w-xl">
-            Esquiva bugs, errores 404 y drones mientras recoges <strong className="text-[#0F172A]">Deploy OK</strong>.
-            Supera los 10 niveles con clima dinámico desde día despejado hasta tormenta neón.
+            Recorre 20 niveles por toda la ciudad esquivando conos, hidrantes, vallas, bugs y drones.
+            Cualquier roce es Game Over instantáneo.
           </p>
         </div>
 
-        {/* Contenedor protagonista Glassmorphism */}
         <div className="relative w-full rounded-3xl overflow-hidden bg-white/80 backdrop-blur-xl border border-white/80 shadow-2xl shadow-slate-200/70">
-          {/* Barra superior tipo ventana de estudio + HUD minimalista */}
           <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#EC4899]/80" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6]/80" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]/80" />
               <span className="ml-1.5 font-mono text-[11px] font-semibold text-[#475569] hidden sm:inline">
-                javrel-pipeline.game · 60 FPS
+                javrel-pipeline.game · 20 Niveles
               </span>
             </div>
 
-            {/* HUD Central: Nivel, Puntaje, Clima */}
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
               <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] font-bold">
-                Nivel {hud.level}/10
+                Nivel {hud.level}/20
               </span>
               <span className="px-2.5 py-1 rounded-full bg-violet-50 text-[#7C3AED] font-bold">
                 {String(hud.score).padStart(4, '0')} pts
@@ -1067,11 +1227,10 @@ export default function ParallaxTechScene() {
                 <Trophy className="w-3 h-3" /> Récord: {hud.highScore}
               </span>
               <span className="px-2.5 py-1 rounded-full bg-slate-100 text-[#334155] font-semibold">
-                {hud.weather.icon} {hud.weather.name}
+                {hud.theme.icon} {hud.theme.zone}
               </span>
             </div>
 
-            {/* Botones Reiniciar y Silenciar */}
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1094,7 +1253,6 @@ export default function ParallaxTechScene() {
             </div>
           </div>
 
-          {/* Canvas del juego */}
           <div className="relative w-full aspect-[16/7] min-h-[260px] sm:min-h-[360px]">
             <canvas
               ref={canvasRef}
@@ -1104,11 +1262,10 @@ export default function ParallaxTechScene() {
                 e.preventDefault()
                 triggerJump()
               }}
-              aria-label="Mini-juego interactivo Javrel Pipeline Runner"
+              aria-label="Mini-juego interactivo Javrel Pipeline Runner 20 Niveles"
               className="w-full h-full block cursor-pointer outline-none select-none"
             />
 
-            {/* Overlay Modo Demo */}
             {gameState === 'demo' && (
               <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-6 sm:pb-8">
                 <button
@@ -1125,7 +1282,6 @@ export default function ParallaxTechScene() {
               </div>
             )}
 
-            {/* Controles táctiles discretos en juego activo (móvil/tablet) */}
             {gameState === 'playing' && (
               <div className="sm:hidden absolute bottom-3 right-3 flex items-center gap-2 z-20">
                 <button
@@ -1149,7 +1305,6 @@ export default function ParallaxTechScene() {
               </div>
             )}
 
-            {/* Overlay Game Over / Victoria */}
             {(gameState === 'gameover' || gameState === 'victory') && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0F172A]/45 backdrop-blur-sm p-4">
                 <div className="w-full max-w-sm rounded-3xl p-6 text-center bg-white/95 backdrop-blur-xl border border-white shadow-2xl">
@@ -1158,13 +1313,13 @@ export default function ParallaxTechScene() {
                   </div>
                   <h3 className="text-xl font-black text-[#101633] mb-1">
                     {gameState === 'victory'
-                      ? '¡Pipeline Completado!'
-                      : '¡Bug en Producción!'}
+                      ? '¡Ciudad Completada!'
+                      : '¡Colisión Fatal!'}
                   </h3>
                   <p className="text-xs text-[#52617F] mb-4">
                     {gameState === 'victory'
-                      ? 'Superaste los 10 niveles y llevaste el sistema a producción.'
-                      : `Llegaste al Nivel ${hud.level}/10 (${hud.weather.name}).`}
+                      ? 'Superaste los 20 niveles y cruzaste toda la ciudad.'
+                      : `Nivel ${hud.level}/20 · ${hud.theme.zone}.`}
                   </p>
 
                   <div className="grid grid-cols-2 gap-2 mb-5 text-xs font-mono">
@@ -1205,11 +1360,10 @@ export default function ParallaxTechScene() {
             )}
           </div>
 
-          {/* Pie de ventana */}
           <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-slate-200/60 bg-white/75 backdrop-blur-md">
             <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium text-[#475569]">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              CI/CD Runner · 10 Niveles · Clima Dinámico
+              CI/CD City Runner · 20 Niveles · Colisión Mortal Total
             </span>
             <span className="font-mono text-[11px] text-[#475569]">
               Espacio / ↑ Saltar · ↓ Agacharse · Recoge ✓ Deploy OK (+50)
