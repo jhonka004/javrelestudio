@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { resolve } from 'path'
 
 export default defineConfig({
   base: '/',
@@ -12,6 +13,10 @@ export default defineConfig({
     cssCodeSplit: true,
     chunkSizeWarningLimit: 650,
     rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        tarjeta: resolve(__dirname, 'tarjeta.html'),
+      },
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return

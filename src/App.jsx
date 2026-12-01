@@ -19,6 +19,12 @@ const ContactSection       = lazy(() => import('./components/ContactSection'))
 const Footer               = lazy(() => import('./components/Footer'))
 const AiChatWidget         = lazy(() => import('./components/AiChatWidget'))
 const FloatingWhatsAppButton = lazy(() => import('./components/FloatingWhatsAppButton'))
+const TarjetaDigital         = lazy(() => import('./components/TarjetaDigital'))
+
+function normalizePath(p) {
+  const clean = (p || '/').replace(/\/+$/, '') || '/'
+  return clean === '/tarjeta.html' ? '/tarjeta' : clean
+}
 
 function LazyLabViewport() {
   const hostRef = useRef(null)
@@ -69,6 +75,30 @@ function LazyLabViewport() {
 
 export default function App() {
   const [idleReady, setIdleReady] = useState(false)
+  const [pathname, setPathname] = useState(() => normalizePath(window.location.pathname))
+
+  useEffect(() => {
+    const onPopState = () => setPathname(normalizePath(window.location.pathname))
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  const navigateTo = (targetPath) => {
+    const next = normalizePath(targetPath)
+    if (next !== pathname) {
+      window.history.pushState({}, '', next)
+      setPathname(next)
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    }
+  }
+
+  useEffect(() => {
+    if (pathname === '/tarjeta') {
+      document.title = 'Javrel Studio | Desarrollo Web & Software a Medida'
+    } else {
+      document.title = 'Javrel Studio — Software, IA & Experiencias Digitales'
+    }
+  }, [pathname])
 
   useEffect(() => {
     if ('requestIdleCallback' in window) {
@@ -81,6 +111,7 @@ export default function App() {
 
   // Global scroll-reveal observer
   useEffect(() => {
+    if (pathname === '/tarjeta') return
     const els = document.querySelectorAll('.reveal')
     const obs = new IntersectionObserver(
       entries => entries.forEach(e => {
@@ -90,7 +121,15 @@ export default function App() {
     )
     els.forEach(el => obs.observe(el))
     return () => obs.disconnect()
-  }, [idleReady])
+  }, [idleReady, pathname])
+
+  if (pathname === '/tarjeta') {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#F5F8FF]" />}>
+        <TarjetaDigital onNavigateHome={() => navigateTo('/')} />
+      </Suspense>
+    )
+  }
 
   return (
     <>
