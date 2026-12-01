@@ -174,7 +174,7 @@ function CrystalCube({ className = '', colorA = '#00E5FF', colorB = '#7C3AED', s
   )
 }
 
-export default function TarjetaDigital({ onNavigateHome }) {
+export default function TarjetaDigital({ onNavigateHome, withBackground = true }) {
   const [selectedService, setSelectedService] = useState(null)
 
   const handleGoHome = (e) => {
@@ -186,8 +186,8 @@ export default function TarjetaDigital({ onNavigateHome }) {
 
   return (
     <>
-      {/* Fondo animado aislado en z-0 (sobre body, debajo del contenido z-10) */}
-      <FondoAnimadoTarjeta />
+      {/* Fondo animado aislado en z-0 (omitido si App.jsx ya provee instancia única) */}
+      {withBackground && <FondoAnimadoTarjeta />}
 
       <div
         className="relative z-10 min-h-screen overflow-x-hidden bg-transparent text-slate-900 pb-24 sm:pb-0"

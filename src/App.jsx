@@ -5,7 +5,7 @@
  *  - Secciones pesadas o debajo del fold se cargan bajo demanda con React.lazy + Suspense.
  */
 import { useEffect, useRef, lazy, Suspense, useState } from 'react'
-import AmbientWavesBackground from './components/AmbientWavesBackground'
+import FondoAnimadoTarjeta    from './components/FondoAnimadoTarjeta'
 import Navbar                 from './components/Navbar'
 import HeroSection            from './components/HeroSection'
 import BenefitsBar            from './components/BenefitsBar'
@@ -24,6 +24,55 @@ const TarjetaDigital         = lazy(() => import('./components/TarjetaDigital'))
 function normalizePath(p) {
   const clean = (p || '/').replace(/\/+$/, '') || '/'
   return clean === '/tarjeta.html' ? '/tarjeta' : clean
+}
+
+function LazyGameViewport() {
+  const hostRef = useRef(null)
+  const [shouldMount, setShouldMount] = useState(false)
+
+  useEffect(() => {
+    const el = hostRef.current
+    if (!el || shouldMount) return
+
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldMount(true)
+          obs.disconnect()
+        }
+      },
+      { rootMargin: '350px 0px', threshold: 0.01 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [shouldMount])
+
+  const placeholder = (
+    <section id="workflow" className="py-20 sm:py-24 px-6 bg-transparent">
+      <div className="max-w-7xl mx-auto h-[360px] sm:h-[440px] rounded-3xl bg-white/75 backdrop-blur-md border border-white/60 shadow-lg flex flex-col items-center justify-center gap-3 text-center p-6">
+        <div
+          className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-mono font-bold shadow-lg"
+          style={{ background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)' }}
+        >
+          20
+        </div>
+        <p className="text-sm font-bold text-slate-900">Mini-Juego Interactivo · Javrel Pipeline</p>
+        <p className="text-xs text-slate-700">El motor 2D a 60 FPS se cargará automáticamente al acercarte.</p>
+      </div>
+    </section>
+  )
+
+  return (
+    <div ref={hostRef} className="w-full">
+      {shouldMount ? (
+        <Suspense fallback={placeholder}>
+          <ParallaxTechScene />
+        </Suspense>
+      ) : (
+        placeholder
+      )}
+    </div>
+  )
 }
 
 function LazyLabViewport() {
@@ -123,40 +172,39 @@ export default function App() {
     return () => obs.disconnect()
   }, [idleReady, pathname])
 
-  if (pathname === '/tarjeta') {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#F5F8FF]" />}>
-        <TarjetaDigital onNavigateHome={() => navigateTo('/')} />
-      </Suspense>
-    )
-  }
-
   return (
     <>
-      {/* Unified ambient background (z-0, pointer-events:none) */}
-      <AmbientWavesBackground />
+      {/* Instancia única de fondo animado (z-0, pointer-events:none) compartida entre / y /tarjeta */}
+      <FondoAnimadoTarjeta />
 
-      {/* Page structure (z-10+) */}
-      <div className="relative z-10">
-        <Navbar />
-        {idleReady && (
-          <Suspense fallback={null}>
-            <ElasticSideMenu />
-          </Suspense>
-        )}
+      {pathname === '/tarjeta' ? (
+        <Suspense fallback={<div className="relative z-10 min-h-screen bg-transparent" />}>
+          <TarjetaDigital onNavigateHome={() => navigateTo('/')} withBackground={false} />
+        </Suspense>
+      ) : (
+        <>
+          {/* Page structure (z-10+, fondo transparente para mostrar el canvas) */}
+          <div className="relative z-10 bg-transparent">
+            <Navbar />
+            {idleReady && (
+              <Suspense fallback={null}>
+                <ElasticSideMenu />
+              </Suspense>
+            )}
 
-        <main>
-          <HeroSection />
+            <main>
+              <HeroSection />
 
-          {/* Benefits bar immediately after Hero */}
-          <BenefitsBar />
+              {/* Benefits bar immediately after Hero */}
+              <BenefitsBar />
 
-          <PortfolioSection />
+              <PortfolioSection />
 
-          <Suspense fallback={<div className="h-96" />}>
-            <ParallaxTechScene />
-            <ServicesSection />
-          </Suspense>
+              <LazyGameViewport />
+
+              <Suspense fallback={<div className="h-96" />}>
+                <ServicesSection />
+              </Suspense>
 
           {/* Javrel Lab section — Contenedor protagonista ancho completo */}
           <section id="lab" className="py-28 px-6">
@@ -216,6 +264,8 @@ export default function App() {
           <AiChatWidget />
           <FloatingWhatsAppButton />
         </Suspense>
+      )}
+        </>
       )}
     </>
   )

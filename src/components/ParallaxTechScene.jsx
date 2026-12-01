@@ -1135,7 +1135,7 @@ export default function ParallaxTechScene() {
     <section
       ref={sectionRef}
       id="workflow"
-      className="relative py-20 sm:py-24 px-6 bg-white overflow-hidden"
+      className="relative py-20 sm:py-24 px-6 bg-transparent overflow-hidden"
     >
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-48 opacity-60"
