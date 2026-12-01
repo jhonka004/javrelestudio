@@ -185,14 +185,16 @@ export default function TarjetaDigital({ onNavigateHome }) {
   }
 
   return (
-    <div
-      className="min-h-screen relative overflow-x-hidden bg-transparent text-slate-900 pb-24 sm:pb-0"
-      style={{
-        fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
-      }}
-    >
-      {/* Fondo animado aislado (Canvas 60 FPS + Ondas SVG + Orbes Aurora) */}
+    <>
+      {/* Fondo animado aislado en z-0 (sobre body, debajo del contenido z-10) */}
       <FondoAnimadoTarjeta />
+
+      <div
+        className="relative z-10 min-h-screen overflow-x-hidden bg-transparent text-slate-900 pb-24 sm:pb-0"
+        style={{
+          fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
+        }}
+      >
 
       {/* Motor de estilos 60 FPS GPU (transform + opacity) */}
       <style>{`
@@ -814,6 +816,7 @@ export default function TarjetaDigital({ onNavigateHome }) {
           <ArrowRight className="w-3.5 h-3.5" />
         </a>
       </div>
-    </div>
+      </div>
+    </>
   )
 }
