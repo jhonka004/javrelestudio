@@ -7,6 +7,7 @@
  * - Diseño responsivo full-width (max-w-7xl) + mobile-first táctil
  */
 import { useRef, useState } from 'react'
+import FondoAnimadoTarjeta from './FondoAnimadoTarjeta'
 import {
   Code2,
   Globe,
@@ -185,12 +186,14 @@ export default function TarjetaDigital({ onNavigateHome }) {
 
   return (
     <div
-      className="min-h-screen relative overflow-x-hidden text-[#0F172A] pb-24 sm:pb-0"
+      className="min-h-screen relative overflow-x-hidden bg-transparent text-slate-900 pb-24 sm:pb-0"
       style={{
         fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
-        background: 'linear-gradient(180deg, #F8FAFF 0%, #EEF2FF 52%, #F4F8FF 100%)',
       }}
     >
+      {/* Fondo animado aislado (Canvas 60 FPS + Ondas SVG + Orbes Aurora) */}
+      <FondoAnimadoTarjeta />
+
       {/* Motor de estilos 60 FPS GPU (transform + opacity) */}
       <style>{`
         @keyframes floatLevit {
@@ -226,15 +229,36 @@ export default function TarjetaDigital({ onNavigateHome }) {
         .anim-grad { background-size: 200% 200%; animation: gradientShift 5s ease infinite; }
         .anim-pulse-ring { animation: pulseRing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; will-change: transform, opacity; }
 
+        .btn-cta-shine {
+          position: relative;
+          overflow: hidden;
+        }
+        .btn-cta-shine::after {
+          content: '';
+          position: absolute;
+          top: -50%;
+          left: -75%;
+          width: 45%;
+          height: 200%;
+          background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+          transform: translate3d(-120%, 0, 0) skewX(-22deg);
+          transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          pointer-events: none;
+        }
+        .btn-cta-shine:hover::after,
+        .btn-cta-shine:active::after {
+          transform: translate3d(380%, 0, 0) skewX(-22deg);
+        }
+
         .spotlight-card {
           position: relative;
           overflow: hidden;
-          background: rgba(255, 255, 255, 0.78);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.92);
-          box-shadow: 0 12px 36px -10px rgba(0, 102, 255, 0.12), 0 4px 16px -4px rgba(124, 58, 237, 0.08);
-          transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease, border-color 0.32s ease;
+          background: rgba(255, 255, 255, 0.75);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          border: 1px solid rgba(255, 255, 255, 0.6);
+          box-shadow: 0 10px 25px -5px rgba(0, 102, 255, 0.10), 0 8px 10px -6px rgba(124, 58, 237, 0.08);
+          transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
         }
         /* Spotlight radial que sigue al cursor/toque */
         .spotlight-card::before {
@@ -266,9 +290,9 @@ export default function TarjetaDigital({ onNavigateHome }) {
         }
         .spotlight-card:hover,
         .spotlight-card:active {
-          transform: translate3d(0, -6px, 0);
+          transform: translate3d(0, -4px, 0);
           border-color: rgba(0, 229, 255, 0.7);
-          box-shadow: 0 22px 46px -12px rgba(0, 102, 255, 0.24), 0 8px 24px -6px rgba(124, 58, 237, 0.16);
+          box-shadow: 0 22px 46px -12px rgba(0, 102, 255, 0.22), 0 8px 24px -6px rgba(124, 58, 237, 0.16);
         }
         .spotlight-card:hover::before,
         .spotlight-card:active::before {
@@ -279,22 +303,6 @@ export default function TarjetaDigital({ onNavigateHome }) {
           transform: translate3d(360%, 0, 0) skewX(-22deg);
         }
       `}</style>
-
-      {/* Orbes Aurora de Luz Dinámicos */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div
-          className="anim-float-rev absolute -top-28 -left-24 w-[460px] h-[460px] rounded-full blur-3xl opacity-45"
-          style={{ background: 'radial-gradient(circle, #38BDF8 0%, transparent 70%)' }}
-        />
-        <div
-          className="anim-float absolute top-1/3 -right-28 w-[500px] h-[500px] rounded-full blur-3xl opacity-35"
-          style={{ background: 'radial-gradient(circle, #7C3AED 0%, transparent 70%)' }}
-        />
-        <div
-          className="anim-float-rev absolute bottom-0 left-1/4 w-[420px] h-[420px] rounded-full blur-3xl opacity-30"
-          style={{ background: 'radial-gradient(circle, #00E5FF 0%, transparent 70%)' }}
-        />
-      </div>
 
       {/* 1. HEADER FLOTANTE GLASSMORPHISM */}
       <header className="sticky top-3 z-40 px-4 sm:px-6 pt-3">
@@ -407,7 +415,7 @@ export default function TarjetaDigital({ onNavigateHome }) {
                   href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-full text-white font-extrabold text-sm sm:text-base shadow-[0_14px_32px_-6px_rgba(34,197,94,0.55)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95"
+                  className="btn-cta-shine relative w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-full text-white font-extrabold text-sm sm:text-base shadow-[0_14px_32px_-6px_rgba(34,197,94,0.55)] hover:-translate-y-1 transition-all duration-300 active:scale-95"
                   style={{ background: 'linear-gradient(135deg, #25D366 0%, #16A34A 100%)' }}
                 >
                   <MessageCircle className="w-5 h-5 shrink-0" />
@@ -418,7 +426,7 @@ export default function TarjetaDigital({ onNavigateHome }) {
               <a
                 href="/"
                 onClick={handleGoHome}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full text-white font-bold text-sm shadow-xl transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95 anim-grad"
+                className="btn-cta-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full text-white font-bold text-sm shadow-xl hover:-translate-y-1 transition-all duration-300 active:scale-95 anim-grad"
                 style={{ backgroundImage: 'linear-gradient(135deg, #0066FF 0%, #7C3AED 50%, #00E5FF 100%)' }}
               >
                 <Sparkles className="w-4 h-4" />
@@ -586,11 +594,11 @@ export default function TarjetaDigital({ onNavigateHome }) {
                       </span>
                     </div>
 
-                    <h3 className="font-extrabold text-lg sm:text-xl text-[#0F172A] mb-1.5">
+                    <h3 className="font-extrabold text-lg sm:text-xl text-slate-900 mb-1.5">
                       {srv.title}
                     </h3>
                     <p className="text-sm font-bold text-[#0066FF] mb-1.5">{srv.desc}</p>
-                    <p className="text-xs sm:text-sm text-[#1E293B]/80 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                       {srv.detail}
                     </p>
                   </div>
@@ -691,10 +699,10 @@ export default function TarjetaDigital({ onNavigateHome }) {
                     />
                   </div>
 
-                  <h3 className="font-extrabold text-xl text-[#0F172A] group-hover:text-[#0066FF] transition-colors">
+                  <h3 className="font-extrabold text-xl text-slate-900 group-hover:text-[#0066FF] transition-colors">
                     {proj.name}
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#1E293B]/80 mt-1.5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-700 mt-1.5 leading-relaxed">
                     {proj.desc}
                   </p>
                 </div>
@@ -735,7 +743,7 @@ export default function TarjetaDigital({ onNavigateHome }) {
                   href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full text-white font-extrabold text-sm sm:text-base shadow-[0_16px_36px_-6px_rgba(34,197,94,0.6)] transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95"
+                  className="btn-cta-shine relative w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full text-white font-extrabold text-sm sm:text-base shadow-[0_16px_36px_-6px_rgba(34,197,94,0.6)] hover:-translate-y-1 transition-all duration-300 active:scale-95"
                   style={{ background: 'linear-gradient(135deg, #25D366 0%, #15803D 100%)' }}
                 >
                   <MessageCircle className="w-5 h-5 shrink-0" />
@@ -746,7 +754,7 @@ export default function TarjetaDigital({ onNavigateHome }) {
               <a
                 href="/"
                 onClick={handleGoHome}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full text-white font-extrabold text-sm sm:text-base shadow-xl transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95 anim-grad"
+                className="btn-cta-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full text-white font-extrabold text-sm sm:text-base shadow-xl hover:-translate-y-1 transition-all duration-300 active:scale-95 anim-grad"
                 style={{ backgroundImage: 'linear-gradient(135deg, #0066FF 0%, #7C3AED 50%, #00E5FF 100%)' }}
               >
                 <Sparkles className="w-4 h-4" />
