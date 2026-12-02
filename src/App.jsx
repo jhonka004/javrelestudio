@@ -207,68 +207,44 @@ export default function App() {
                 <ServicesSection />
               </Suspense>
 
-              {/* CTA vibrante hacia Tarjeta Digital (/tarjeta) */}
+              {/* CTA cristal luminoso hacia Tarjeta Digital (/tarjeta) */}
               <div className="max-w-3xl mx-auto my-10 px-4">
                 <style>{`
-                  @keyframes ctaBannerShimmer {
-                    0%, 62% { transform: translate3d(-140%, 0, 0) skewX(-22deg); opacity: 0; }
-                    70% { opacity: 0.9; }
+                  @keyframes ctaGlassShimmer {
+                    0%, 60% { transform: translate3d(-140%, 0, 0) skewX(-22deg); opacity: 0; }
+                    70% { opacity: 0.95; }
                     100% { transform: translate3d(340%, 0, 0) skewX(-22deg); opacity: 0; }
                   }
-                  @keyframes ctaBorderFlow {
-                    0%, 100% { background-position: 0% 50%; }
-                    50% { background-position: 100% 50%; }
+                  @keyframes ctaPingSoft {
+                    0% { transform: scale(1); opacity: 0.55; }
+                    75%, 100% { transform: scale(1.42); opacity: 0; }
                   }
-                  @keyframes ctaElasticWiggle {
-                    0% { transform: translate3d(0, -6px, 0) scale(1.02) rotate(0deg); }
-                    25% { transform: translate3d(0, -6px, 0) scale(1.02) rotate(-0.8deg); }
-                    55% { transform: translate3d(0, -6px, 0) scale(1.02) rotate(0.7deg); }
-                    80% { transform: translate3d(0, -6px, 0) scale(1.02) rotate(-0.3deg); }
-                    100% { transform: translate3d(0, -6px, 0) scale(1.02) rotate(0deg); }
-                  }
-                  @keyframes ctaPingSlow {
-                    0% { transform: scale(1); opacity: 0.65; }
-                    75%, 100% { transform: scale(1.45); opacity: 0; }
-                  }
-                  .cta-neon-wrap {
-                    background: linear-gradient(115deg, #00E5FF, #0066FF, #D946EF, #00E5FF);
-                    background-size: 240% 240%;
-                    animation: ctaBorderFlow 6s ease infinite;
-                    will-change: transform;
-                  }
-                  .cta-neon-wrap:hover {
-                    animation: ctaBorderFlow 6s ease infinite, ctaElasticWiggle 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-                  }
-                  .cta-periodic-shimmer {
-                    animation: ctaBannerShimmer 4s ease-in-out infinite;
+                  .cta-glass-shimmer {
+                    animation: ctaGlassShimmer 4.2s ease-in-out infinite;
                     will-change: transform, opacity;
                   }
-                  .cta-ping-slow {
-                    animation: ctaPingSlow 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+                  .cta-ping-soft {
+                    animation: ctaPingSoft 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
                     will-change: transform, opacity;
                   }
                 `}</style>
 
-                <div className="cta-neon-wrap group/banner relative p-[2px] rounded-2xl shadow-[0_12px_35px_-5px_rgba(0,102,255,0.45)] hover:shadow-[0_18px_45px_-5px_rgba(217,70,239,0.55)] active:scale-95 transition-shadow duration-300">
-                  <div className="relative overflow-hidden rounded-[14px] bg-gradient-to-r from-[#0F172A] via-[#1E1B4B] to-[#311042] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-                    {/* Shimmer periódico cada 4s + destello inmediato al tap/hover */}
+                <div className="group/banner relative p-[2px] rounded-2xl bg-gradient-to-r from-[#00A3FF] via-[#3B82F6] to-[#8B5CF6] shadow-[0_10px_30px_rgba(59,130,246,0.22)] hover:shadow-[0_16px_40px_rgba(139,92,246,0.38)] hover:-translate-y-1 hover:scale-[1.015] active:scale-[0.985] transition-all duration-300">
+                  <div className="relative overflow-hidden rounded-[14px] bg-white/75 bg-gradient-to-r from-white/85 via-sky-50/75 to-purple-50/80 backdrop-blur-xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+                    {/* Reflejo cristalino periódico */}
                     <span
-                      className="cta-periodic-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#00E5FF]/0 via-[#00E5FF]/15 to-[#D946EF]/0 opacity-0 group-active/banner:opacity-100 transition-opacity duration-150"
+                      className="cta-glass-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/80 to-transparent"
                       aria-hidden="true"
                     />
 
                     <div className="relative z-10 flex flex-col sm:flex-row items-center gap-3.5 min-w-0">
-                      {/* Ícono SVG vectorizado de Conexión Digital / Redes Sociales */}
+                      {/* Ícono de redes / conexión digital */}
                       <div className="relative shrink-0">
                         <span
-                          className="cta-ping-slow pointer-events-none absolute inset-0 rounded-xl border-2 border-[#00E5FF]"
+                          className="cta-ping-soft pointer-events-none absolute inset-0 rounded-xl border-2 border-[#00A3FF]"
                           aria-hidden="true"
                         />
-                        <div className="relative w-12 h-12 rounded-xl bg-gradient-to-br from-[#00E5FF] via-[#0066FF] to-[#D946EF] text-white flex items-center justify-center shadow-[0_0_20px_rgba(0,229,255,0.45)]">
+                        <div className="relative w-12 h-12 rounded-xl bg-gradient-to-br from-[#00A3FF] to-[#7C3AED] text-white flex items-center justify-center shadow-md shadow-blue-500/30">
                           <svg
                             viewBox="0 0 24 24"
                             fill="none"
@@ -289,12 +265,13 @@ export default function App() {
                       </div>
 
                       <div className="min-w-0">
-                        <h3 className="text-base sm:text-lg font-extrabold text-white leading-snug tracking-tight">
+                        <h3 className="text-base sm:text-lg font-extrabold text-[#0F172A] leading-snug tracking-tight">
                           Visita nuestra{' '}
-                          <span className="text-[#00E5FF]">Tarjeta Digital</span> y{' '}
-                          <span className="text-[#D946EF]">Redes</span>
+                          <span className="bg-gradient-to-r from-[#0066FF] to-[#7C3AED] bg-clip-text text-transparent">
+                            Tarjeta Digital y Redes
+                          </span>
                         </h3>
-                        <p className="text-xs sm:text-sm text-slate-200/90 mt-0.5">
+                        <p className="text-xs sm:text-sm text-slate-700 font-medium mt-0.5">
                           Conoce nuestros canales oficiales, servicios rápidos y contacto directo
                         </p>
                       </div>
@@ -307,7 +284,7 @@ export default function App() {
                         rel="noopener noreferrer"
                         aria-label="WhatsApp oficial de Javrel Studio"
                         title="WhatsApp oficial"
-                        className="w-11 h-11 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white flex items-center justify-center shadow-[0_6px_20px_-4px_rgba(37,211,102,0.7)] hover:-translate-y-0.5 active:scale-95 transition-all duration-300 shrink-0"
+                        className="w-11 h-11 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white flex items-center justify-center shadow-md shadow-emerald-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-300 shrink-0"
                       >
                         <MessageCircle className="w-5 h-5" />
                       </a>
@@ -317,14 +294,14 @@ export default function App() {
                           e.preventDefault()
                           navigateTo('/tarjeta')
                         }}
-                        className="group relative overflow-hidden flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#00E5FF] via-[#0066FF] to-[#7C3AED] text-white font-bold text-xs sm:text-sm shadow-[0_8px_24px_-4px_rgba(0,229,255,0.45)] hover:-translate-y-0.5 active:scale-95 transition-all duration-300"
+                        className="group relative overflow-hidden flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#0099FF] via-[#2563EB] to-[#7C3AED] text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-300"
                       >
                         <span
                           className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent -skew-x-12 translate-x-0 group-hover:translate-x-[320%] transition-transform duration-700"
                           aria-hidden="true"
                         />
                         <span>Abrir Tarjeta</span>
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform duration-300" />
+                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
                       </a>
                     </div>
                   </div>
