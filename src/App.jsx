@@ -5,6 +5,7 @@
  *  - Secciones pesadas o debajo del fold se cargan bajo demanda con React.lazy + Suspense.
  */
 import { useEffect, useRef, lazy, Suspense, useState } from 'react'
+import { Sparkles, ArrowRight, MessageCircle } from 'lucide-react'
 import FondoAnimadoTarjeta    from './components/FondoAnimadoTarjeta'
 import Navbar                 from './components/Navbar'
 import HeroSection            from './components/HeroSection'
@@ -205,6 +206,53 @@ export default function App() {
               <Suspense fallback={<div className="h-96" />}>
                 <ServicesSection />
               </Suspense>
+
+              {/* CTA ligero hacia Tarjeta Digital (/tarjeta) */}
+              <div className="max-w-3xl mx-auto my-8 px-4">
+                <div className="bg-white/75 backdrop-blur-md border border-white/60 shadow-lg rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+                  <div className="flex flex-col sm:flex-row items-center gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 via-cyan-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md">
+                      <Sparkles className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                        Visita nuestra Tarjeta Digital y Redes
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-700 mt-0.5">
+                        Conoce nuestros canales oficiales, servicios rápidos y contacto directo
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 w-full sm:w-auto justify-center shrink-0">
+                    <a
+                      href="https://wa.me/573122174851"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="WhatsApp oficial de Javrel Studio"
+                      title="WhatsApp oficial"
+                      className="w-10 h-10 rounded-xl bg-white/80 border border-slate-200/80 text-[#16A34A] flex items-center justify-center shadow-sm hover:-translate-y-0.5 hover:bg-white transition-all duration-300 shrink-0"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                    </a>
+                    <a
+                      href="/tarjeta"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        navigateTo('/tarjeta')
+                      }}
+                      className="group relative overflow-hidden flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0066FF] to-[#7C3AED] text-white font-semibold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all duration-300"
+                    >
+                      <span
+                        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent -skew-x-12 translate-x-0 group-hover:translate-x-[320%] transition-transform duration-700"
+                        aria-hidden="true"
+                      />
+                      <span>Abrir Tarjeta</span>
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                    </a>
+                  </div>
+                </div>
+              </div>
 
           {/* Javrel Lab section — Contenedor protagonista ancho completo */}
           <section id="lab" className="py-28 px-6">
