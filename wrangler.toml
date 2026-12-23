@@ -1,0 +1,24 @@
+name = "javrelstudio"
+main = "worker/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+routes = [
+  { pattern = "javrelstudio.online/*", zone_name = "javrelstudio.online" },
+  { pattern = "www.javrelstudio.online/*", zone_name = "javrelstudio.online" }
+]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/mcp", "/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "javrel-mcp-db"
+database_id = "27ba5c29-350f-4c83-9f36-0d368c5c3689"
+
+[[r2_buckets]]
+binding = "BUCKET_ASSETS"
+bucket_name = "javrel-assets"

@@ -7,12 +7,13 @@
  * - Panel móvil/tablet Glassmorphism animado
  */
 import { useState, useEffect } from 'react'
-import { Home, LayoutGrid, Settings, FlaskConical, Mail, ArrowRight, Menu, X } from 'lucide-react'
+import { Home, LayoutGrid, Settings, FlaskConical, Mail, ArrowRight, Menu, X, Cpu } from 'lucide-react'
 
 const LINKS = [
   { id: 'hero',      label: 'Inicio',    href: '#hero',      Icon: Home },
   { id: 'portfolio', label: 'Proyectos', href: '#portfolio', Icon: LayoutGrid },
   { id: 'services',  label: 'Servicios', href: '#services',  Icon: Settings },
+  { id: 'mcp-ia',    label: 'API / MCP', href: '#mcp-ia',    Icon: Cpu, highlight: true },
   { id: 'lab',       label: 'Lab',       href: '#lab',       Icon: FlaskConical },
   { id: 'contact',   label: 'Contacto',  href: '#contact',   Icon: Mail },
 ]
@@ -147,6 +148,11 @@ export default function Navbar() {
                       strokeWidth={isActive ? 2.3 : 1.9}
                     />
                     <span>{l.label}</span>
+                    {l.highlight && (
+                      <span className="ml-0.5 px-1.5 py-0.5 text-[9px] font-mono font-extrabold uppercase rounded-full bg-gradient-to-r from-[#00D9FF] to-[#7028FF] text-white">
+                        SaaS
+                      </span>
+                    )}
                   </a>
                 </li>
               )
@@ -229,6 +235,11 @@ export default function Navbar() {
                   >
                     <Icon className="w-4 h-4" strokeWidth={isActive ? 2.3 : 1.9} />
                     <span>{l.label}</span>
+                    {l.highlight && (
+                      <span className="ml-0.5 px-1.5 py-0.5 text-[9px] font-mono font-extrabold uppercase rounded-full bg-gradient-to-r from-[#00D9FF] to-[#7028FF] text-white">
+                        SaaS
+                      </span>
+                    )}
                   </a>
                 </li>
               )

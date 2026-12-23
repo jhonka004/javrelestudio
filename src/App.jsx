@@ -21,6 +21,8 @@ const Footer               = lazy(() => import('./components/Footer'))
 const AiChatWidget         = lazy(() => import('./components/AiChatWidget'))
 const FloatingWhatsAppButton = lazy(() => import('./components/FloatingWhatsAppButton'))
 const TarjetaDigital         = lazy(() => import('./components/TarjetaDigital'))
+const McpSaasSection         = lazy(() => import('./components/McpSaasSection'))
+const AdminDashboard         = lazy(() => import('./components/AdminDashboard'))
 
 function normalizePath(p) {
   const clean = (p || '/').replace(/\/+$/, '') || '/'
@@ -49,7 +51,7 @@ function LazyGameViewport() {
   }, [shouldMount])
 
   const placeholder = (
-    <section id="workflow" className="py-20 sm:py-24 px-6 bg-transparent">
+    <section id="workflow" className="cv-auto py-20 sm:py-24 px-6 bg-transparent">
       <div className="max-w-7xl mx-auto h-[360px] sm:h-[440px] rounded-3xl bg-white/75 backdrop-blur-md border border-white/60 shadow-lg flex flex-col items-center justify-center gap-3 text-center p-6">
         <div
           className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-mono font-bold shadow-lg"
@@ -91,33 +93,80 @@ function LazyLabViewport() {
           obs.disconnect()
         }
       },
-      { rootMargin: '400px 0px', threshold: 0.01 }
+      { rootMargin: '150px 0px', threshold: 0.05 }
     )
     obs.observe(el)
     return () => obs.disconnect()
   }, [shouldMount])
 
-  const placeholder = (
-    <div className="h-[540px] sm:h-[640px] lg:h-[700px] rounded-3xl glass-card flex flex-col items-center justify-center gap-3 text-center p-6">
+  const facade = (
+    <div
+      className="relative h-[540px] sm:h-[640px] lg:h-[700px] rounded-3xl overflow-hidden border border-white/80 shadow-[0_25px_60px_-15px_rgba(15,23,42,0.18)] flex flex-col items-center justify-center text-center p-6 sm:p-10"
+      style={{
+        background:
+          'radial-gradient(circle at 25% 25%, rgba(251, 191, 36, 0.22), transparent 52%), radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.20), transparent 55%), linear-gradient(135deg, #1E293B 0%, #0F172A 55%, #1E1B4B 100%)',
+      }}
+    >
+      {/* Textura sutil de papel / cuadrícula */}
       <div
-        className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-mono font-bold shadow-lg"
-        style={{ background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)' }}
-      >
-        3D
+        className="pointer-events-none absolute inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            'radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
+          backgroundSize: '24px 24px',
+        }}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 max-w-lg flex flex-col items-center gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {['Three.js / WebGL', '60 FPS', 'Post-procesado HDR', 'DPR ≤ 1.5'].map((tag) => (
+            <span
+              key={tag}
+              className="px-3 py-1 rounded-full text-[11px] font-mono font-semibold text-cyan-200 bg-white/10 backdrop-blur-md border border-white/15"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        <div
+          className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-mono text-lg font-extrabold shadow-xl"
+          style={{ background: 'linear-gradient(135deg, #00D9FF 0%, #006BFF 50%, #7028FF 100%)' }}
+        >
+          3D
+        </div>
+
+        <div>
+          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            Laboratorio Interactivo Papertrails
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
+            Mundo procedural 3D con física de papel plegado, ciclo día/noche y audio ambiental. Se pausa automáticamente fuera de pantalla para mantener el scroll a 60 FPS.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShouldMount(true)}
+          className="mt-1 inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold text-white shadow-lg shadow-blue-500/30 hover:scale-105 active:scale-95 transition-transform"
+          style={{ background: 'linear-gradient(100deg, #007BFF 0%, #174BFF 45%, #A000FF 100%)' }}
+        >
+          <span>Iniciar Laboratorio 3D</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </div>
-      <p className="text-sm font-bold text-[#101633]">Laboratorio Interactivo Papertrails</p>
-      <p className="text-xs text-[#52617F]">El motor WebGL se inicializará automáticamente al acercarte a esta sección.</p>
     </div>
   )
 
   return (
     <div ref={hostRef} className="reveal w-full">
       {shouldMount ? (
-        <Suspense fallback={placeholder}>
+        <Suspense fallback={facade}>
           <InteractiveLabBanner />
         </Suspense>
       ) : (
-        placeholder
+        facade
       )}
     </div>
   )
@@ -145,6 +194,8 @@ export default function App() {
   useEffect(() => {
     if (pathname === '/tarjeta') {
       document.title = 'Javrel Studio | Desarrollo Web & Software a Medida'
+    } else if (pathname === '/admin') {
+      document.title = 'Admin SaaS | Javrel Studio MCP'
     } else {
       document.title = 'Javrel Studio — Software, IA & Experiencias Digitales'
     }
@@ -161,7 +212,7 @@ export default function App() {
 
   // Global scroll-reveal observer
   useEffect(() => {
-    if (pathname === '/tarjeta') return
+    if (pathname === '/tarjeta' || pathname === '/admin') return
     const els = document.querySelectorAll('.reveal')
     const obs = new IntersectionObserver(
       entries => entries.forEach(e => {
@@ -181,6 +232,10 @@ export default function App() {
       {pathname === '/tarjeta' ? (
         <Suspense fallback={<div className="relative z-10 min-h-screen bg-transparent" />}>
           <TarjetaDigital onNavigateHome={() => navigateTo('/')} withBackground={false} />
+        </Suspense>
+      ) : pathname === '/admin' ? (
+        <Suspense fallback={<div className="relative z-10 min-h-screen bg-transparent" />}>
+          <AdminDashboard onNavigateHome={() => navigateTo('/')} />
         </Suspense>
       ) : (
         <>
@@ -205,6 +260,10 @@ export default function App() {
 
               <Suspense fallback={<div className="h-96" />}>
                 <ServicesSection />
+              </Suspense>
+
+              <Suspense fallback={<div className="h-96" />}>
+                <McpSaasSection />
               </Suspense>
 
               {/* CTA cristal luminoso hacia Tarjeta Digital (/tarjeta) */}
@@ -309,7 +368,7 @@ export default function App() {
               </div>
 
           {/* Javrel Lab section — Contenedor protagonista ancho completo */}
-          <section id="lab" className="py-28 px-6">
+          <section id="lab" className="cv-auto py-28 px-6">
             <div className="max-w-7xl mx-auto">
               <div className="mb-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
                 <div>
@@ -357,7 +416,7 @@ export default function App() {
         </main>
 
         <Suspense fallback={null}>
-          <Footer />
+          <Footer onNavigateAdmin={() => navigateTo('/admin')} />
         </Suspense>
       </div>
 

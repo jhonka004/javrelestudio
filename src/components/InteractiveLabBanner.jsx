@@ -287,22 +287,33 @@ export default function InteractiveLabBanner() {
       }
     }
 
+    let isVisible = false
+
+    const syncVisibility = () => {
+      if (isVisible && !document.hidden) {
+        if (!booted) bootEngine()
+        else loopInstance?.start()
+      } else {
+        loopInstance?.stop()
+      }
+    }
+
+    const onVisibilityChange = () => syncVisibility()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          if (!booted) bootEngine()
-          else loopInstance?.start()
-        } else {
-          loopInstance?.stop()
-        }
+        isVisible = Boolean(entry?.isIntersecting)
+        syncVisibility()
       },
-      { rootMargin: '300px 0px', threshold: 0.01 }
+      { rootMargin: '0px', threshold: 0.01 }
     )
     io.observe(container)
 
     return () => {
       disposed = true
       io.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       cleanupFns.forEach((fn) => {
         try { fn() } catch (_) {}
       })

@@ -1,0 +1,27 @@
+JAVREL STUDIO — PAQUETE DE FAVICONS
+
+Contenido:
+- favicon.ico: icono clásico multi-resolución (16, 32, 48, 64, 128 y 256 px).
+- favicon-*.png: variantes PNG de 16 a 512 px.
+- apple-touch-icon.png: icono para iPhone/iPad (180x180).
+- android-chrome-192x192.png y android-chrome-512x512.png: iconos Android/PWA.
+- mstile-150x150.png: mosaico de Windows.
+- safari-pinned-tab.svg: versión vectorial monocroma para Safari.
+- site.webmanifest: manifiesto PWA.
+- javrel-studio-logo.png: logo completo corregido.
+
+INSTALACIÓN
+1. Copia los archivos del paquete a la carpeta pública/raíz de tu sitio (normalmente public/ o public_html/).
+2. Añade estas etiquetas dentro de <head> (ajusta las rutas si tu sitio usa otra carpeta):
+
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#07123f">
+
+3. Publica los cambios y limpia la caché del navegador/CDN si el icono anterior sigue apareciendo.
+
+NOTA
+Las dimensiones incluidas cubren los tamaños web y de instalación más habituales. No existe un archivo distinto para cada modelo de PC, móvil o tableta: el navegador y el sistema operativo seleccionan o escalan el tamaño compatible.

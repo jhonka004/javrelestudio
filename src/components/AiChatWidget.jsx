@@ -9,6 +9,7 @@ import { Bot, Sparkles, X, Send, RotateCcw, MessageCircle, Mic, MicOff, Volume2,
 import { sendMessageToGemini, INSTANT_QUICK_REPLIES } from '../services/geminiChat'
 
 const QUICK_PROMPTS = [
+  'Javrel MCP & Planes API',
   'Precios en COP (Web y Tienda)',
   'CRM, ERP o ComerCIA POS',
   'IA, Videojuegos y Marketing',
@@ -16,7 +17,7 @@ const QUICK_PROMPTS = [
 
 const INITIAL_MESSAGE = {
   role: 'assistant',
-  text: '¡Hola! 👋 Soy el asesor comercial de **Javrel Studio** (Popayán, Colombia).\n\nTe cotizo al instante en pesos colombianos: páginas informativas desde **$500.000 COP**, catálogos desde **$750.000 COP**, tiendas virtuales con carrito desde **$1.200.000 COP** y desarrollos a medida (CRM, ERP, IA, apps y videojuegos), con vistas previas y modo administrador publicitario.\n\n¿Qué solución te gustaría cotizar hoy?',
+  text: '¡Hola! 👋 Soy el asistente virtual oficial de **Javrel Studio** (https://javrelstudio.online).\n\nTe asesoro sobre nuestro servidor **Javrel MCP & REST API** (planes desde **$39.900 COP**), desarrollo web desde **$500.000 COP**, tiendas e-commerce desde **$1.200.000 COP**, CRMs/POS a medida y nuestro Laboratorio 3D.\n\n¿En qué proyecto o consulta te puedo ayudar hoy?',
 }
 
 const SpeechRecognition = typeof window !== 'undefined'

@@ -1,7 +1,9 @@
 /**
  * Footer.jsx — Clean minimal footer
  */
-export default function Footer() {
+import { Lock } from 'lucide-react'
+
+export default function Footer({ onNavigateAdmin }) {
   return (
     <footer className="relative border-t border-slate-200/80 bg-white py-10 px-6">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-[#334155]">
@@ -21,7 +23,8 @@ export default function Footer() {
           {[
             { href: '#portfolio', label: 'Proyectos' },
             { href: '#services',  label: 'Servicios'  },
-            { href: '#lab',       label: 'Lab'         },
+            { href: '#mcp-ia',    label: 'MCP & IA'   },
+            { href: '#lab',       label: 'Lab'        },
             { href: '#contact',   label: 'Contacto'   },
           ].map(l => (
             <a key={l.href} href={l.href} className="hover:text-ink transition-colors">
@@ -52,6 +55,21 @@ export default function Footer() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M3 8l9 6 9-6M3 8v10a2 2 0 002 2h14a2 2 0 002-2V8M3 8a2 2 0 012-2h14a2 2 0 012 2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
+          </a>
+          {/* Acceso discreto al Panel Admin SaaS */}
+          <a
+            href="/admin"
+            onClick={(e) => {
+              if (onNavigateAdmin) {
+                e.preventDefault()
+                onNavigateAdmin()
+              }
+            }}
+            className="w-8 h-8 rounded-full glass-card flex items-center justify-center text-slate-400 hover:text-[#006BFF] transition-all"
+            aria-label="Panel Administrativo"
+            title="Panel Admin SaaS"
+          >
+            <Lock className="w-3.5 h-3.5" />
           </a>
         </div>
       </div>
