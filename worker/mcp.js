@@ -80,7 +80,7 @@ const MCP_TOOLS = [
         slug: {
           type: 'string',
           description:
-            'Slug del skill (ej. ecommerce_photo_studio_ia, visual-search-webp-pipeline, cms-inline-dom, cloudflare-d1-r2-scaffold, frontend-design).',
+            'Slug del skill (ej. visual-search-webp-pipeline, ecommerce_photo_studio_ia, cloudflare-d1-r2-scaffold, frontend-design, custom-cursor-accessibility, cms-inline-dom).',
         },
       },
       required: ['slug'],
@@ -601,12 +601,15 @@ export async function handleMcpRequest(request, env, corsHeaders) {
             source: 'javrelstore.shop',
             recommended_skill: 'visual-search-webp-pipeline',
             photo_studio_skill: 'ecommerce_photo_studio_ia',
+            cursor_skill: 'custom-cursor-accessibility',
             rules: [
-              'Buscador Visual Pro: PROHIBIDO scraping desde Cloudflare Workers (bloqueos de IP compartida) y PROHIBIDO depender de Openverse (HTTP 429). Usar /api/web-image-search en paralelo con Unsplash (UNSPLASH_ACCESS_KEY) y Pixabay (PIXABAY_API_KEY) como Cloudflare Secrets (.trim() + User-Agent explícito), &lang=es con fallback automático a inglés (ES_TO_EN_TECH) si devuelve 0 resultados, y ?debug=1 (engineStatus) sin console.log en producción.',
-              'Pexels y Bancos Externos: Incluir botones externos "Buscar en Pexels ↗" y "Buscar en Magnific ↗" en el modal visual, más endpoint ?proxyUrl= en el Worker que resuelva pexels.com/photo/<slug>-<id>/ a images.pexels.com con Access-Control-Allow-Origin: * para procesar en <canvas> y subir a R2.',
-              'Optimización WebP sin Recortes: imageOptimizer.js debe comprimir a WebP en <canvas> (ej. 800x800) usando lógica contain: Math.min(usableWidth / img.width, usableHeight / img.height, 1), centrado sobre fondo #FFFFFF con padding.',
-              'Regla UI Vistas de Producto y Galerías: Contenedores de imagen principal, visores 360°/lupa y miniaturas deben usar "w-full h-full object-contain p-4 bg-white" en lugar de object-cover.',
-              'Estudio IA de Fotos de Producto (skill ecommerce_photo_studio_ia): Recorte en navegador con @huggingface/transformers (briaai/RMBG-1.4, downscaleBlobIfNeeded(blob, 1280), wasmPaths a jsDelivr CDN, excluir ort-wasm-simd-threaded*.wasm en vite.config.js + .assetsignore por límite 25 MiB) y respaldo @imgly/background-removal (isnet_fp16) + measureOpaqueRatio(source, 128) + Pincel Mágico (Ctrl+Z) + Modo Caja. Escenas IA en POST /api/studio/generate-scene con Workers AI @cf/black-forest-labs/flux-1-schnell ({ prompt, steps: 4 }), uint8ToBase64 en bloques 32 KB, 16 presets comerciales, caché Map en sesión, sombra de contacto en 2 capas y exportación WebP 800x800 < 80 KB ([0.82, 0.72, 0.62, 0.52, 0.44, 0.36]) a R2.',
+              'Pipeline de Imágenes (imageOptimizer.js): Conversión automática a WebP, máx 800x800px catálogo (1200x1200px banners), calidad adaptativa desde 0.82 con meta < 80 KB (< 120 KB banners), preservando transparencia (backgroundColor: null) y eliminando EXIF. Incluir optimizeAndUploadImage soportando File, Blob, data: y URLs externas vía /api/image-proxy.',
+              'Blindaje Cloudflare D1 + R2: Implementar persistDataUriToR2 dentro del upsert de D1 para prohibir guardar data:image/... en Base64 dentro de D1. Servir /api/r2/upload y /api/r2/* con Cache-Control: public, max-age=31536000, immutable.',
+              'Rendimiento Visual (CLS = 0) en Tarjetas: Altura uniforme (items-stretch, mt-auto), aspect-[4/5] o aspect-[3/4], width={640} height={800} explícitos, loading="lazy" (eager + fetchPriority="high" en las primeras visibles) y decoding="async". Contenedores de producto/visor 360°/miniaturas con "w-full h-full object-contain p-4 bg-white".',
+              'Hero Banner 3D Interactivo (CSS puro): PNG transparente real sin mix-blend-mode ni mask-image rectangular, overflow-visible, proporción lg:col-span-5 / lg:col-span-7, flotación (heroFloat), pulso ambiental (heroHaloPulse), resplandor reactivo al cursor (--mx, --my) y tilt 3D (maxTilt = 12°).',
+              'Cursor Personalizado Híbrido (CustomCursor.jsx): Opcional en plantillas interactivas; GIF animado en reposo + flecha 3D SVG neón con antenitas en hover solo en @media (pointer: fine), con detección obligatoria use-native-cursor para restaurar text (I-beam) en input/textarea/[contenteditable="true"] y nwse-resize en la esquina 18px x 18px de <textarea>.',
+              'Buscador Visual Pro: PROHIBIDO scraping desde Workers y PROHIBIDO Openverse (HTTP 429). Usar /api/web-image-search en paralelo con Unsplash (UNSPLASH_ACCESS_KEY) y Pixabay (PIXABAY_API_KEY) (.trim() + User-Agent explícito, &lang=es con fallback inglés ES_TO_EN_TECH, ?debug=1 engineStatus sin console.log) + ?proxyUrl= para Pexels y botones "Buscar en Pexels ↗" y "Buscar en Magnific ↗".',
+              'Estudio IA de Fotos de Producto (skill ecommerce_photo_studio_ia): Recorte en navegador con @huggingface/transformers (briaai/RMBG-1.4, downscaleBlobIfNeeded(blob, 1280), wasmPaths jsDelivr CDN, excluir ort-wasm-simd-threaded*.wasm en vite.config.js + .assetsignore) + respaldo @imgly/background-removal (isnet_fp16) + measureOpaqueRatio + Pincel Mágico (Ctrl+Z) + Modo Caja. Escenas IA en POST /api/studio/generate-scene con Workers AI @cf/black-forest-labs/flux-1-schnell ({ prompt, steps: 4 }), uint8ToBase64 en bloques 32 KB, 16 presets, caché Map, sombra de contacto 2 capas y WebP 800x800 < 80 KB a R2.',
             ],
           },
           quota: {

@@ -282,17 +282,19 @@ INSERT OR REPLACE INTO templates (
       "src/components/AdminOrdersDashboard.jsx",
       "src/components/BulkImportModal.jsx",
       "src/components/ShowcaseVideoReel.jsx",
+      "src/components/CustomCursor.jsx",
       "src/services/storeService.js",
       "src/services/orderService.js",
-      "src/utils/imageOptimizer.js"
+      "src/utils/imageOptimizer.js",
+      "worker/routes/media-r2.js"
     ]
   }',
-  'Construye una tienda E-Commerce de calzado urbano premium con React 19 + Vite 8 + Tailwind v4 + Supabase:
+  'Construye una tienda E-Commerce de calzado urbano premium con React 19 + Vite 8 + Tailwind v4 + Cloudflare Workers + D1 + R2:
 1. Aplica estética oscura de lujo (#0A0A0A / #141418) con fuentes Cinzel, Playfair Display e Instrument Sans y pantalla de respaldo #boot-screen.
-2. Implementa code-splitting resiliente (lazyWithRetry) para modales pesados (ProductModal, AdminOrdersDashboard, BulkImportModal).
-3. Integra VisualEditorProvider + WixEditorTopBar + InPlaceEditorToolbar con RBAC para editar textos, campañas e imágenes directamente en la tienda.
-4. Incluye ShowcaseVideoReel, WhatsAppRail, PaymentMethodsSection y rutas compartibles por producto (/p/:id).
-5. Estándar de imágenes y UI (validado en javrelstore.shop): optimiza en src/utils/imageOptimizer.js a WebP 800x800 con lógica contain sobre fondo #FFFFFF y padding; usa "w-full h-full object-contain p-4 bg-white" en imagen principal, visor 360°/lupa y miniaturas; para búsqueda visual usa /api/web-image-search (Unsplash + Pixabay + ?proxyUrl= para Pexels/Magnific, nunca scraping ni Openverse).',
+2. Hero Banner 3D CSS puro: silueta PNG transparente real sin mix-blend-mode ni mask-image, overflow-visible, lg:col-span-5 / lg:col-span-7, heroFloat, heroHaloPulse, resplandor (--mx, --my) y tilt 3D (maxTilt = 12°).
+3. Implementa code-splitting resiliente (lazyWithRetry) para modales pesados y CustomCursor.jsx opcional (@media (pointer: fine) + use-native-cursor para inputs/textareas).
+4. Blindaje D1+R2 + WebP: en src/utils/imageOptimizer.js optimiza a WebP (800x800 < 80 KB catálogo, 1200x1200 < 120 KB banners, calidad desde 0.82, backgroundColor: null, sin EXIF, optimizeAndUploadImage vía /api/image-proxy). En Worker usa persistDataUriToR2 en upsert D1 (prohibido Base64 en D1) y /api/r2/* con Cache-Control: public, max-age=31536000, immutable.
+5. Tarjetas CLS = 0: items-stretch, mt-auto, aspect-[4/5], width={640} height={800}, loading="lazy" (eager + fetchPriority="high" en primeras visibles), decoding="async" y "w-full h-full object-contain p-4 bg-white" en visores/galerías.',
   'max',
   1
 ),
@@ -336,17 +338,19 @@ INSERT OR REPLACE INTO templates (
       "src/components/PosModal.jsx",
       "src/components/AdminStudioModal.jsx",
       "src/components/EditableText.jsx",
+      "src/components/CustomCursor.jsx",
       "src/services/storeService.js",
       "src/utils/imageOptimizer.js",
+      "worker/routes/media-r2.js",
       "worker/routes/web-image-search.js"
     ]
   }',
-  'Construye una tienda de moda contemporánea sobre React 19 + Tailwind v4 + Cloudflare Workers + D1:
-1. Modela en database/schema.sql las tablas categories, brands, products (con retail_price, wholesale_price, wholesale_min_qty, colors_json, sizes_json), orders y pos_sales.
-2. Implementa cambio instantáneo entre modo detal (retail) y mayorista (wholesale), filtros por categoría/marca/color/talla y selector de columnas (3/4/5).
-3. Integra PosModal para ventas en mostrador, AdminStudioModal para gestión de catálogo y EditableText + WixEditorTopBar para edición inline.
-4. Buscador Visual Pro + Imágenes sin Recortes: implementa /api/web-image-search en paralelo (Unsplash + Pixabay con .trim(), User-Agent, &lang=es + fallback inglés ES_TO_EN_TECH, ?debug=1 engineStatus sin console.log; nunca scraping ni Openverse) + ?proxyUrl= para Pexels y botones "Buscar en Pexels ↗" / "Buscar en Magnific ↗". Optimiza a WebP 800x800 con lógica contain sobre #FFFFFF y padding en imageOptimizer.js, y usa "w-full h-full object-contain p-4 bg-white" en imagen principal, visor 360°/lupa y miniaturas.
-5. Despliega todo en Cloudflare Workers con scripts npm run db:init y npm run deploy.',
+  'Construye una tienda de moda contemporánea sobre React 19 + Tailwind v4 + Cloudflare Workers + D1 + R2:
+1. Modela en database/schema.sql las tablas categories, brands, products (retail_price, wholesale_price, wholesale_min_qty, colors_json, sizes_json), orders y pos_sales.
+2. Implementa cambio detal/mayorista, filtros, selector de columnas, PosModal, AdminStudioModal y EditableText.
+3. Hero Banner 3D CSS puro: PNG transparente sin mix-blend-mode ni mask-image, overflow-visible, lg:col-span-5 / lg:col-span-7, heroFloat, heroHaloPulse, (--mx, --my) y tilt 3D (maxTilt = 12°).
+4. Blindaje D1+R2 + WebP + CLS=0: imageOptimizer.js (WebP 800x800 < 80 KB / banners 1200x1200 < 120 KB, calidad desde 0.82, backgroundColor: null, sin EXIF, optimizeAndUploadImage vía /api/image-proxy); persistDataUriToR2 en upsert D1 (cero Base64 en D1) y /api/r2/* con Cache-Control: public, max-age=31536000, immutable; tarjetas items-stretch, mt-auto, aspect-[4/5], width={640} height={800}, fetchPriority="high"/loading="lazy", decoding="async" y "w-full h-full object-contain p-4 bg-white".
+5. Buscador Visual Pro (/api/web-image-search Unsplash + Pixabay + ?proxyUrl= Pexels/Magnific) y CustomCursor.jsx opcional (@media (pointer: fine) + use-native-cursor).',
   'max',
   1
 ),
@@ -392,17 +396,18 @@ INSERT OR REPLACE INTO templates (
       "src/services/orderService.js",
       "src/services/photoStudioService.js",
       "src/components/PhotoStudioModal.jsx",
+      "src/components/CustomCursor.jsx",
       "src/utils/imageOptimizer.js",
+      "worker/routes/media-r2.js",
       "worker/routes/web-image-search.js"
     ]
   }',
   'Construye una tienda de tecnología y gaming de alto rendimiento con React 19 + Vite 8 + Tailwind v4 + Cloudflare Workers + D1 + R2:
-1. Configura Open Graph completo y pantalla de respaldo #boot-screen en index.html con fuentes Instrument Sans, Sora y Space Mono.
-2. Implementa CategorySidebar, CategoryPills, CategoryIconBar, CampaignBanner y CartDrawer con persistencia y cálculo de envíos/pagos.
-3. Incluye VisualEditorProvider + InPlaceEditorToolbar + AdminOrdersDashboard con code-splitting lazyWithRetry.
-4. Buscador Visual Pro (/api/web-image-search): consulta en paralelo Unsplash (UNSPLASH_ACCESS_KEY) y Pixabay (PIXABAY_API_KEY) como Cloudflare Secrets (.trim() + User-Agent explícito, &lang=es con fallback a inglés ES_TO_EN_TECH, ?debug=1 engineStatus sin console.log; prohibido scraping y Openverse 429). Añade ?proxyUrl= para resolver pexels.com/photo/<slug>-<id>/ a images.pexels.com con Access-Control-Allow-Origin: * y botones "Buscar en Pexels ↗" y "Buscar en Magnific ↗".
-5. Optimización y UI sin recortes: comprime a WebP 800x800 en src/utils/imageOptimizer.js usando lógica contain (Math.min(usableWidth / img.width, usableHeight / img.height, 1)) centrada sobre #FFFFFF con padding, y usa "w-full h-full object-contain p-4 bg-white" en imagen principal de producto, visores 360°/lupa y miniaturas (nunca object-cover).
-6. Estudio IA de Fotos de Producto (skill ecommerce_photo_studio_ia): integra PhotoStudioModal.jsx + photoStudioService.js con recorte en navegador (@huggingface/transformers briaai/RMBG-1.4 + wasmPaths jsDelivr + exclusión ort-wasm-simd-threaded*.wasm en vite.config.js/.assetsignore; respaldo @imgly/background-removal isnet_fp16 + measureOpaqueRatio + Pincel Mágico Ctrl+Z + Modo Caja) y escenas en POST /api/studio/generate-scene usando Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell, { prompt, steps: 4 }, uint8ToBase64 en bloques 32 KB, 16 presets, caché Map en sesión, sombra de contacto 2 capas y exportación WebP 800x800 < 80 KB a R2).',
+1. Configura Open Graph completo, pantalla #boot-screen y Hero Banner 3D CSS puro (PNG transparente sin mix-blend-mode ni mask-image, overflow-visible, lg:col-span-5 / lg:col-span-7, heroFloat, heroHaloPulse, --mx/--my y tilt 3D maxTilt = 12°).
+2. Implementa CategorySidebar, CategoryPills, CategoryIconBar, CampaignBanner, CartDrawer, VisualEditorProvider + InPlaceEditorToolbar y CustomCursor.jsx opcional (@media (pointer: fine) + use-native-cursor para inputs/textareas).
+3. Blindaje D1+R2 + WebP: en src/utils/imageOptimizer.js convierte a WebP (800x800 < 80 KB catálogo, 1200x1200 < 120 KB banners, calidad desde 0.82, backgroundColor: null preservando transparencia, sin EXIF, optimizeAndUploadImage para File/Blob/data:/URL vía /api/image-proxy). En Worker usa persistDataUriToR2 en upsert D1 (prohibido Base64 en D1) y /api/r2/upload + /api/r2/* con Cache-Control: public, max-age=31536000, immutable.
+4. Tarjetas CLS = 0 y Galerías: altura uniforme (items-stretch, mt-auto), aspect-[4/5], width={640} height={800}, loading="lazy" (eager + fetchPriority="high" en primeras visibles), decoding="async", y "w-full h-full object-contain p-4 bg-white" en imagen principal, visores 360°/lupa y miniaturas.
+5. Buscador Visual Pro (/api/web-image-search Unsplash + Pixabay + ?proxyUrl= Pexels/Magnific) y Estudio IA de Fotos de Producto (skill ecommerce_photo_studio_ia: briaai/RMBG-1.4 + isnet_fp16 + Workers AI @cf/black-forest-labs/flux-1-schnell).',
   'max',
   1
 ),
@@ -523,6 +528,28 @@ INSERT OR REPLACE INTO componentes_atomicos (
   '.editorial-display { font-size: clamp(4rem, 10vw, 12rem); line-height: 0.88; will-change: transform, opacity; }',
   'Integra <CanvasScrollSequence totalFrames={180} baseUrl="https://assets.javrelstudio.online/sequences/cafe" /> dentro de un contenedor principal sin overflow-hidden en ancestros del sticky.',
   'pro'
+),
+(
+  'hero-banner-3d-css',
+  'Hero Banner 3D Interactivo (CSS Puro)',
+  'ui-glass',
+  'Hero 3D reactivo al cursor con silueta PNG transparente limpia (sin mix-blend-mode ni mask-image), flotación y halo ambiental.',
+  '["react","lucide-react"]',
+  '// Silueta PNG transparente en lg:col-span-5 / lg:col-span-7 con overflow-visible, --mx/--my y maxTilt = 12deg.',
+  '@keyframes heroFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } } @keyframes heroHaloPulse { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: .85; transform: scale(1.06); } }',
+  'Usa un PNG transparente real sin mix-blend-mode ni mask-image rectangular, contenedor overflow-visible y tilt 3D maxTilt = 12deg.',
+  'pro'
+),
+(
+  'custom-cursor-hybrid',
+  'Cursor Personalizado Híbrido + use-native-cursor',
+  'ui-glass',
+  'Cursor híbrido (GIF animado en reposo + flecha 3D SVG neón en hover) con restauración automática de cursor nativo en inputs, textareas y esquina de resize.',
+  '["react"]',
+  '// Activo solo en @media (pointer: fine). Añade clase use-native-cursor sobre input, textarea, [contenteditable="true"] y esquina 18x18 de textarea.',
+  '@media (pointer: fine) { body.has-custom-cursor { cursor: none; } body.has-custom-cursor.use-native-cursor, body.has-custom-cursor input, body.has-custom-cursor textarea, body.has-custom-cursor [contenteditable="true"] { cursor: text; } }',
+  'Integra CustomCursor.jsx únicamente en desktop (@media (pointer: fine)) respetando siempre use-native-cursor.',
+  'pro'
 );
 
 -- ============================================================================
@@ -607,8 +634,12 @@ database_id = "<TU_DATABASE_ID>"
    - En Pixabay usa `&lang=es` con **fallback automático a inglés** (`ES_TO_EN_TECH`) si devuelve 0 resultados.
    - Incluye modo diagnóstico limpio `?debug=1` (`engineStatus`) sin dejar `console.log` en producción.
    - Incluye `?proxyUrl=` para resolver `pexels.com/photo/<slug>-<id>/` a su imagen HD en `images.pexels.com` con `Access-Control-Allow-Origin: *` para procesarla en `<canvas>` y subirla a R2.
-5. **Despliegue**: Ejecuta `npm run build && npx wrangler deploy`.',
-  '1.1.0',
+5. **Blindaje D1 + R2 (Anti-Base64 Obligatorio)**:
+   - Implementa `persistDataUriToR2(value, env)` dentro del upsert de D1 para interceptar cualquier `data:image/...` en Base64, subir el binario a R2 y guardar únicamente la URL `/api/r2/<key>` en D1 (**prohibido guardar Base64 en D1**).
+   - Configura `/api/r2/upload` y `/api/r2/*` devolviendo `Cache-Control: public, max-age=31536000, immutable`.
+   - Expón `/api/image-proxy?url=...` para que `optimizeAndUploadImage` pueda descargar, convertir a WebP y subir imágenes externas a R2 sin bloqueos CORS.
+6. **Despliegue**: Ejecuta `npm run build && npx wrangler deploy`.',
+  '2.0.0',
   'max'
 );
 
@@ -641,10 +672,14 @@ Diseña cada interfaz como el director creativo de un estudio digital premiado e
    - *Pasada 1 (Tokens)*: Define 4–6 colores HEX con propósito, escala tipográfica fluida, layout y principio rector. Puedes extraerlos con `clonar_estetica_referencia`.
    - *Pasada 2 (Crítica y Código)*: Elimina cualquier patrón cliché (tarjetas idénticas con sombra gris, gradientes gratuitos) antes de implementar en Tailwind CSS v4.
 5. **Copywriting Activo**: Textos claros, voz activa y orientados a la acción del usuario final.
-6. **Regla General de UI para Vistas de Producto y Galerías (E-Commerce)**:
-   - Los contenedores de **imagen principal de producto**, **visores 360° / lupa** y **miniaturas** deben usar siempre `w-full h-full object-contain p-4 bg-white` en lugar de `object-cover`, garantizando que los productos se muestren completos y sin zoom o recorte indeseado.
-   - Al guardar/subir imágenes optimizadas en frontend (`imageOptimizer.js`), comprimir a WebP (ej. 800×800) usando lógica `contain` (`Math.min(usableWidth / img.width, usableHeight / img.height, 1)`) centrada sobre fondo `#FFFFFF` con `padding`.',
-  '2.1.0',
+6. **Regla General de UI para Vistas de Producto y Tarjetas (`CLS = 0`)**:
+   - Contenedores de **imagen principal de producto**, **visores 360° / lupa** y **miniaturas**: usar siempre `w-full h-full object-contain p-4 bg-white` en lugar de `object-cover`.
+   - **Tarjetas de producto uniformes (`CLS = 0`)**: usar `items-stretch` en el grid y `mt-auto` en el bloque de precio/CTA, contenedor de imagen `aspect-[4/5]` o `aspect-[3/4]`, atributos explícitos `width={640} height={800}`, `loading="lazy"` (`loading="eager"` + `fetchPriority="high"` en las primeras visibles) y `decoding="async"`.
+7. **Hero Banner 3D Interactivo (CSS Puro)**:
+   - **Regla de silueta limpia**: usar PNG transparente real sin `mix-blend-mode` ni máscaras rectangulares (`mask-image`), dentro de un contenedor `overflow-visible` con proporción `lg:col-span-5` / `lg:col-span-7`.
+   - Animación de flotación (`heroFloat`), pulso ambiental (`heroHaloPulse`), resplandor reactivo al cursor (`--mx`, `--my`) y efecto *tilt* 3D (`maxTilt = 12°`).
+8. **Cursor Personalizado Híbrido**: consultar el skill `custom-cursor-accessibility` cuando se habilite `CustomCursor.jsx`.',
+  '2.2.0',
   'pro',
   datetime('now')
 ),
@@ -844,40 +879,56 @@ description: Estándar oficial de Javrel Studio para búsqueda visual en Cloudfl
   - **"Buscar en Magnific ↗"** (`https://magnific.ai/`)
 - En el Worker, implementa `?proxyUrl=<url>` para resolver URLs de página de Pexels (`https://www.pexels.com/photo/<slug>-<id>/`) a su imagen HD directa (`https://images.pexels.com/photos/<id>/pexels-photo-<id>.jpeg?auto=compress&cs=tinysrgb&w=1260`) y devolver el binario con `Access-Control-Allow-Origin: *` para procesarlo en `<canvas>` y subirlo a R2.
 
-## 3. Optimización de Imágenes sin Recortes (`src/utils/imageOptimizer.js`)
-Al comprimir a WebP en `<canvas>` (ej. `800x800`), usa siempre lógica **`contain`** centrada sobre fondo `#FFFFFF` con `padding`, evitando recortar productos horizontales desde que se guardan:
-```js
-export async function optimizeProductImageToWebP(fileOrBlob, { size = 800, padding = 32, quality = 0.86 } = {}) {
-  const bitmap = await createImageBitmap(fileOrBlob);
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
+## 3. Optimización de Imágenes WebP (`src/utils/imageOptimizer.js`)
+- Conversión automática a **WebP** en `<canvas>` eliminando metadatos EXIF.
+- **Límites y peso adaptativo**: máximo `800×800px` para catálogo (meta `< 80 KB`) y `1200×1200px` para banners (meta `< 120 KB`), iterando calidad adaptativa desde `0.82` (`[0.82, 0.72, 0.62, 0.52, 0.44, 0.36]`).
+- **Preservación de transparencia**: usar `backgroundColor: null` por defecto para conservar canal alfa en PNGs/WebPs transparentes (solo rellenar `#FFFFFF` cuando se solicite fondo blanco explícito).
+- **`optimizeAndUploadImage(source, options)`**: acepta `File`, `Blob`, `data:` URI y URLs externas (descargándolas vía `/api/image-proxy` para evitar CORS), optimiza a WebP y sube a `/api/r2/upload`.
 
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 0, size, size);
-
-  const usableWidth = size - padding * 2;
-  const usableHeight = size - padding * 2;
-  const scale = Math.min(usableWidth / bitmap.width, usableHeight / bitmap.height, 1);
-  const drawW = Math.round(bitmap.width * scale);
-  const drawH = Math.round(bitmap.height * scale);
-  const dx = Math.round((size - drawW) / 2);
-  const dy = Math.round((size - drawH) / 2);
-
-  ctx.drawImage(bitmap, dx, dy, drawW, drawH);
-  bitmap.close?.();
-
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
-}
-```
-
-## 4. Regla General de UI para Vistas de Producto y Galerías
-Todos los contenedores de **imagen principal de producto**, **visores 360° / lupa** y **miniaturas** deben usar:
+## 4. Rendimiento Visual (`CLS = 0`) en Tarjetas y Galerías
+- En grids de tarjetas: `items-stretch` y `mt-auto` para alinear botones al fondo.
+- En la imagen de tarjeta: `aspect-[4/5]` o `aspect-[3/4]`, `width={640} height={800}` explícitos, `loading="lazy"` (`loading="eager"` + `fetchPriority="high"` en las primeras visibles) y `decoding="async"`.
+- En **imagen principal**, **visores 360° / lupa** y **miniaturas**:
 ```html
-<img src={url} alt={title} className="w-full h-full object-contain p-4 bg-white" />
+<img src={url} alt={title} width={640} height={800} loading="lazy" decoding="async" className="w-full h-full object-contain p-4 bg-white" />
 ```
-Nunca uses `object-cover` en fichas o galerías de producto para evitar zoom y recortes indeseados.',
+Nunca uses `object-cover` en fichas o galerías de producto.',
+  '2.0.0',
+  'pro',
+  datetime('now')
+),
+(
+  'custom-cursor-accessibility',
+  'Custom Cursor Híbrido & Accesibilidad (use-native-cursor)',
+  'immersive-design',
+  'Estándar de CustomCursor.jsx (GIF en reposo + flecha 3D SVG neón en hover) solo en @media (pointer: fine) con restauración obligatoria de cursor nativo en inputs, textareas y resize.',
+  '---
+name: custom-cursor-accessibility
+description: Implementación accesible de CustomCursor.jsx en Javrel Studio: solo pointer: fine y restauración automática use-native-cursor en campos de texto y resize.
+---
+
+# Custom Cursor Híbrido + Accesibilidad (`CustomCursor.jsx`)
+
+## Reglas Obligatorias
+1. **Solo Desktop (`@media (pointer: fine)`)**: nunca renderizar ni ocultar el cursor nativo en dispositivos táctiles (`pointer: coarse`).
+2. **Estética Híbrida**:
+   - **Reposo**: GIF animado ligero siguiendo el puntero con interpolación suave (`requestAnimationFrame`).
+   - **Hover sobre interactivos** (`a, button, [role="button"], select`): flecha 3D SVG neón con antenitas reactivas.
+3. **Detección Obligatoria `use-native-cursor`**:
+   - Si el puntero entra sobre `input`, `textarea`, `[contenteditable="true"]` o elementos con `.use-native-cursor`, añade la clase `use-native-cursor` al `<body>` (ocultando el cursor personalizado) para restaurar el cursor nativo `text` (`I-beam`).
+   - Si el puntero está dentro de la **esquina inferior derecha de `18px × 18px`** de un `<textarea>`, restaura `nwse-resize` para permitir redimensionar cómodamente.
+
+```css
+@media (pointer: fine) {
+  body.has-custom-cursor { cursor: none; }
+  body.has-custom-cursor.use-native-cursor,
+  body.has-custom-cursor input,
+  body.has-custom-cursor textarea,
+  body.has-custom-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+}
+```',
   '1.0.0',
   'pro',
   datetime('now')
