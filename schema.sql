@@ -282,19 +282,21 @@ INSERT OR REPLACE INTO templates (
       "src/components/AdminOrdersDashboard.jsx",
       "src/components/BulkImportModal.jsx",
       "src/components/ShowcaseVideoReel.jsx",
+      "src/components/PromoBanner.jsx",
       "src/components/CustomCursor.jsx",
       "src/services/storeService.js",
       "src/services/orderService.js",
       "src/utils/imageOptimizer.js",
+      "public/_headers",
       "worker/routes/media-r2.js"
     ]
   }',
-  'Construye una tienda E-Commerce de calzado urbano premium con React 19 + Vite 8 + Tailwind v4 + Cloudflare Workers + D1 + R2:
+  'Construye una tienda E-Commerce de calzado urbano premium con React 19 + Vite 8 + Tailwind v4 + Cloudflare Workers + D1 + KV + R2:
 1. Aplica estética oscura de lujo (#0A0A0A / #141418) con fuentes Cinzel, Playfair Display e Instrument Sans y pantalla de respaldo #boot-screen.
-2. Hero Banner 3D CSS puro: silueta PNG transparente real sin mix-blend-mode ni mask-image, overflow-visible, lg:col-span-5 / lg:col-span-7, heroFloat, heroHaloPulse, resplandor (--mx, --my) y tilt 3D (maxTilt = 12°).
-3. Implementa code-splitting resiliente (lazyWithRetry) para modales pesados y CustomCursor.jsx opcional (@media (pointer: fine) + use-native-cursor para inputs/textareas).
-4. Blindaje D1+R2 + WebP: en src/utils/imageOptimizer.js optimiza a WebP (800x800 < 80 KB catálogo, 1200x1200 < 120 KB banners, calidad desde 0.82, backgroundColor: null, sin EXIF, optimizeAndUploadImage vía /api/image-proxy). En Worker usa persistDataUriToR2 en upsert D1 (prohibido Base64 en D1) y /api/r2/* con Cache-Control: public, max-age=31536000, immutable.
-5. Tarjetas CLS = 0: items-stretch, mt-auto, aspect-[4/5], width={640} height={800}, loading="lazy" (eager + fetchPriority="high" en primeras visibles), decoding="async" y "w-full h-full object-contain p-4 bg-white" en visores/galerías.',
+2. PromoBanner / Hero Glass 3D: reposo limpio (badge, titular gradiente --jr-promo-primary/secondary/accent, precio/disponibilidad, "Comprar ahora →", "Ver detalles"), imagen edge-to-edge sin padding (border-radius 24px, object-cover/center, ::after + .jr-promo-sheen-sweep z-index 3 + inset glow), tilt 3D (±6deg/±7deg) + drawer oscuro rgba(15,23,42,0.58) blur(18px) con máx 4 chips ✓, panel Admin (!isAdmin oculto) en config.promoSettings (autoplay 15s, sheen, tilt, colores), primer slide fetchPriority="high" + eager, resto lazy + async, prefers-reduced-motion y CLS=0.
+3. Blindaje D1+KV+R2 & Anti-MIME: /assets/* en run_worker_first (immutable), index.html no-store, 404 Not found si ruta estática devolviera text/html; GET /api/sync-store desde KV catalog:v1 + ?check=1 SWR + POST /api/settings merge seguro; persistDataUriToR2 (cero Base64 en D1).
+4. imageOptimizer.js: WebP sin EXIF y transparencia (backgroundColor: null); catálogo 800x800 < 80 KB (desde 0.82); banners isBanner: true WebP HD hasta 1400x1400, imageSmoothingQuality="high", 0.88->0.52, tope 120 KB; optimizeAndUploadImage vía /api/image-proxy.
+5. Tarjetas CLS=0 (items-stretch, mt-auto, aspect-[4/5], width={640} height={800}, "w-full h-full object-contain p-4 bg-white") y CustomCursor.jsx opcional (use-native-cursor).',
   'max',
   1
 ),
@@ -331,6 +333,7 @@ INSERT OR REPLACE INTO templates (
       "src/components/LuminousStudioBackground.jsx",
       "src/components/Navbar.jsx",
       "src/components/HeroSection.jsx",
+      "src/components/PromoBanner.jsx",
       "src/components/FilterSidebar.jsx",
       "src/components/ProductCard.jsx",
       "src/components/ProductDetailModal.jsx",
@@ -341,16 +344,17 @@ INSERT OR REPLACE INTO templates (
       "src/components/CustomCursor.jsx",
       "src/services/storeService.js",
       "src/utils/imageOptimizer.js",
+      "public/_headers",
       "worker/routes/media-r2.js",
       "worker/routes/web-image-search.js"
     ]
   }',
-  'Construye una tienda de moda contemporánea sobre React 19 + Tailwind v4 + Cloudflare Workers + D1 + R2:
-1. Modela en database/schema.sql las tablas categories, brands, products (retail_price, wholesale_price, wholesale_min_qty, colors_json, sizes_json), orders y pos_sales.
-2. Implementa cambio detal/mayorista, filtros, selector de columnas, PosModal, AdminStudioModal y EditableText.
-3. Hero Banner 3D CSS puro: PNG transparente sin mix-blend-mode ni mask-image, overflow-visible, lg:col-span-5 / lg:col-span-7, heroFloat, heroHaloPulse, (--mx, --my) y tilt 3D (maxTilt = 12°).
-4. Blindaje D1+R2 + WebP + CLS=0: imageOptimizer.js (WebP 800x800 < 80 KB / banners 1200x1200 < 120 KB, calidad desde 0.82, backgroundColor: null, sin EXIF, optimizeAndUploadImage vía /api/image-proxy); persistDataUriToR2 en upsert D1 (cero Base64 en D1) y /api/r2/* con Cache-Control: public, max-age=31536000, immutable; tarjetas items-stretch, mt-auto, aspect-[4/5], width={640} height={800}, fetchPriority="high"/loading="lazy", decoding="async" y "w-full h-full object-contain p-4 bg-white".
-5. Buscador Visual Pro (/api/web-image-search Unsplash + Pixabay + ?proxyUrl= Pexels/Magnific) y CustomCursor.jsx opcional (@media (pointer: fine) + use-native-cursor).',
+  'Construye una tienda de moda contemporánea sobre React 19 + Tailwind v4 + Cloudflare Workers + D1 + KV + R2:
+1. Modela en database/schema.sql categories, brands, products, orders, pos_sales y store_settings (config_json).
+2. PromoBanner / Hero Glass 3D: reposo limpio, imagen edge-to-edge sin padding (border-radius 24px, object-cover/center, ::after + .jr-promo-sheen-sweep + inset glow), tilt 3D (±6deg/±7deg) + drawer oscuro rgba(15,23,42,0.58) blur(18px) con máx 4 chips ✓, panel Admin (!isAdmin oculto) en config.promoSettings (autoplay 15s, sheen, tilt, colores), primer slide eager + fetchPriority="high", prefers-reduced-motion y CLS=0.
+3. Blindaje Worker Anti-MIME + Sync D1/KV: /assets/* en run_worker_first (immutable), index.html no-store, 404 Not found si ruta estática devolviera text/html; GET /api/sync-store desde KV catalog:v1 + ?check=1 SWR + POST /api/settings merge seguro + espera HTTP 200 en cliente; persistDataUriToR2 (cero Base64 en D1).
+4. imageOptimizer.js: WebP catálogo 800x800 < 80 KB (desde 0.82) y banners isBanner: true WebP HD hasta 1400x1400 (imageSmoothingQuality="high", 0.88->0.52, tope 120 KB), backgroundColor: null, sin EXIF, optimizeAndUploadImage vía /api/image-proxy.
+5. Tarjetas CLS=0 ("w-full h-full object-contain p-4 bg-white"), Buscador Visual Pro (/api/web-image-search) y CustomCursor.jsx opcional (use-native-cursor).',
   'max',
   1
 ),
@@ -387,6 +391,7 @@ INSERT OR REPLACE INTO templates (
       "src/components/Navbar.jsx",
       "src/components/HeroBanner.jsx",
       "src/components/CategorySidebar.jsx",
+      "src/components/PromoBanner.jsx",
       "src/components/ProductCard.jsx",
       "src/components/CartDrawer.jsx",
       "src/components/FloatingCartWidget.jsx",
@@ -398,16 +403,17 @@ INSERT OR REPLACE INTO templates (
       "src/components/PhotoStudioModal.jsx",
       "src/components/CustomCursor.jsx",
       "src/utils/imageOptimizer.js",
+      "public/_headers",
       "worker/routes/media-r2.js",
       "worker/routes/web-image-search.js"
     ]
   }',
-  'Construye una tienda de tecnología y gaming de alto rendimiento con React 19 + Vite 8 + Tailwind v4 + Cloudflare Workers + D1 + R2:
-1. Configura Open Graph completo, pantalla #boot-screen y Hero Banner 3D CSS puro (PNG transparente sin mix-blend-mode ni mask-image, overflow-visible, lg:col-span-5 / lg:col-span-7, heroFloat, heroHaloPulse, --mx/--my y tilt 3D maxTilt = 12°).
-2. Implementa CategorySidebar, CategoryPills, CategoryIconBar, CampaignBanner, CartDrawer, VisualEditorProvider + InPlaceEditorToolbar y CustomCursor.jsx opcional (@media (pointer: fine) + use-native-cursor para inputs/textareas).
-3. Blindaje D1+R2 + WebP: en src/utils/imageOptimizer.js convierte a WebP (800x800 < 80 KB catálogo, 1200x1200 < 120 KB banners, calidad desde 0.82, backgroundColor: null preservando transparencia, sin EXIF, optimizeAndUploadImage para File/Blob/data:/URL vía /api/image-proxy). En Worker usa persistDataUriToR2 en upsert D1 (prohibido Base64 en D1) y /api/r2/upload + /api/r2/* con Cache-Control: public, max-age=31536000, immutable.
-4. Tarjetas CLS = 0 y Galerías: altura uniforme (items-stretch, mt-auto), aspect-[4/5], width={640} height={800}, loading="lazy" (eager + fetchPriority="high" en primeras visibles), decoding="async", y "w-full h-full object-contain p-4 bg-white" en imagen principal, visores 360°/lupa y miniaturas.
-5. Buscador Visual Pro (/api/web-image-search Unsplash + Pixabay + ?proxyUrl= Pexels/Magnific) y Estudio IA de Fotos de Producto (skill ecommerce_photo_studio_ia: briaai/RMBG-1.4 + isnet_fp16 + Workers AI @cf/black-forest-labs/flux-1-schnell).',
+  'Construye una tienda de tecnología y gaming de alto rendimiento con React 19 + Vite 8 + Tailwind v4 + Cloudflare Workers + D1 + KV + R2:
+1. Configura Open Graph, #boot-screen, PromoBanner / Hero Glass 3D (reposo limpio con badge, titular gradiente --jr-promo-primary/secondary/accent, precio/disponibilidad, "Comprar ahora →", "Ver detalles"; imagen edge-to-edge sin padding, border-radius 24px, object-cover/center, ::after + .jr-promo-sheen-sweep z-index 3 + inset glow; tilt 3D ±6deg/±7deg + drawer oscuro rgba(15,23,42,0.58) blur(18px) con máx 4 chips ✓; Panel Admin (!isAdmin oculto) en config.promoSettings con autoplay 15s, sheen, tilt y colores; primer slide eager + fetchPriority="high", resto lazy + async, prefers-reduced-motion) y Hero 3D CSS puro.
+2. Blindaje Anti-MIME + Sync D1/KV/R2: /assets/* en run_worker_first (immutable), index.html no-store, 404 Not found si extensión estática/assets fuera a devolver text/html; GET /api/sync-store desde KV catalog:v1 (config parseado en raíz) + ?check=1 SWR en visibilitychange/focus + GET /api/settings (no-store) + POST /api/settings (merge seguro sin borrar promoSlides/promoSettings y purga KV); cliente espera HTTP 200 antes de actualizar estado/localStorage; persistDataUriToR2 en upsert D1 (cero Base64 en D1).
+3. imageOptimizer.js: WebP sin EXIF con backgroundColor: null; catálogo 800x800 < 80 KB (desde 0.82); banners isBanner: true WebP HD hasta 1400x1400, imageSmoothingQuality="high", calidad 0.88->0.52, tope 120 KB; optimizeAndUploadImage vía /api/image-proxy.
+4. Tarjetas CLS=0 (items-stretch, mt-auto, aspect-[4/5], width={640} height={800}, "w-full h-full object-contain p-4 bg-white") y CustomCursor.jsx opcional (use-native-cursor).
+5. Buscador Visual Pro (/api/web-image-search Unsplash + Pixabay + ?proxyUrl= Pexels/Magnific) y Estudio IA de Fotos de Producto (skill ecommerce_photo_studio_ia).',
   'max',
   1
 ),
@@ -550,6 +556,17 @@ INSERT OR REPLACE INTO componentes_atomicos (
   '@media (pointer: fine) { body.has-custom-cursor { cursor: none; } body.has-custom-cursor.use-native-cursor, body.has-custom-cursor input, body.has-custom-cursor textarea, body.has-custom-cursor [contenteditable="true"] { cursor: text; } }',
   'Integra CustomCursor.jsx únicamente en desktop (@media (pointer: fine)) respetando siempre use-native-cursor.',
   'pro'
+),
+(
+  'promo-banner-glass-3d',
+  'PromoBanner / Hero Glass 3D (Edge-to-Edge + Sheen)',
+  'ui-glass',
+  'Banner promocional 3D con reposo minimalista, imagen edge-to-edge con efecto vidrio espejo (.jr-promo-sheen-sweep), drawer oscuro glassmorphism, tilt ±6deg/±7deg y panel admin en config.promoSettings.',
+  '["react","lucide-react"]',
+  '// Reposo limpio (badge, titular gradiente --jr-promo-primary/secondary/accent, precio, Comprar ahora, Ver detalles). Imagen edge-to-edge border-radius: 24px, object-cover/center, ::after + .jr-promo-sheen-sweep + inset glow.',
+  '.jr-promo-sheen-sweep { z-index: 3; pointer-events: none; } @media (prefers-reduced-motion: reduce) { .jr-promo-sheen-sweep { animation: none; } }',
+  'Usa PromoBanner con fetchPriority="high" + loading="eager" solo en el primer slide, loading="lazy" + decoding="async" en los demás, CLS=0 y panel Admin oculto para !isAdmin.',
+  'pro'
 );
 
 -- ============================================================================
@@ -638,8 +655,18 @@ database_id = "<TU_DATABASE_ID>"
    - Implementa `persistDataUriToR2(value, env)` dentro del upsert de D1 para interceptar cualquier `data:image/...` en Base64, subir el binario a R2 y guardar únicamente la URL `/api/r2/<key>` en D1 (**prohibido guardar Base64 en D1**).
    - Configura `/api/r2/upload` y `/api/r2/*` devolviendo `Cache-Control: public, max-age=31536000, immutable`.
    - Expón `/api/image-proxy?url=...` para que `optimizeAndUploadImage` pueda descargar, convertir a WebP y subir imágenes externas a R2 sin bloqueos CORS.
-6. **Despliegue**: Ejecuta `npm run build && npx wrangler deploy`.',
-  '2.0.0',
+6. **Caché de Assets y Protección Anti-MIME Error (`worker.js` + `wrangler.jsonc` + `public/_headers`)**:
+   - Incluye `/assets/*` en `run_worker_first` con `Cache-Control: public, max-age=31536000, immutable`.
+   - Sirve `index.html` con `Cache-Control: no-cache, no-store, must-revalidate`, `Pragma: no-cache`, `Expires: 0`.
+   - Si una ruta `/assets/*` o extensión estática (`.js`, `.mjs`, `.css`, `.webp`, `.png`, `.svg`, `.json`, `.woff2`, `.wasm`, etc.) fuera a devolver `text/html`, responde `404 Not found` limpio (`Cache-Control: no-store`).
+7. **Sincronización Real Multi-Dispositivo (D1 + KV)**:
+   - `GET /api/sync-store`: sirve desde KV (`catalog:v1`) el payload consolidado con `config` ya parseado en el nivel raíz (`promoSlides`, `promoSettings`), `version` y `updatedAt`.
+   - `GET /api/sync-store?check=1`: validación liviana `{ ok: true, updatedAt, version }` para revalidación SWR en `visibilitychange` / `focus`.
+   - `GET /api/settings`: lectura directa de D1 (`Cache-Control: no-store`).
+   - `POST /api/settings`: realiza **merge seguro** sobre `store_settings.config_json` (nunca borra `promoSlides` ni `promoSettings` si llega un subconjunto), actualiza/purga `catalog:v1` en KV con nuevo `updatedAt` y devuelve `{ ok: true, updatedAt, cachePurged: true, config }`.
+   - **Guardado estricto en cliente**: esperar siempre confirmación HTTP `200` de D1 antes de actualizar el estado local y `localStorage`.
+8. **Despliegue**: Ejecuta `npm run build && npx wrangler deploy`.',
+  '2.1.0',
   'max'
 );
 
@@ -678,8 +705,9 @@ Diseña cada interfaz como el director creativo de un estudio digital premiado e
 7. **Hero Banner 3D Interactivo (CSS Puro)**:
    - **Regla de silueta limpia**: usar PNG transparente real sin `mix-blend-mode` ni máscaras rectangulares (`mask-image`), dentro de un contenedor `overflow-visible` con proporción `lg:col-span-5` / `lg:col-span-7`.
    - Animación de flotación (`heroFloat`), pulso ambiental (`heroHaloPulse`), resplandor reactivo al cursor (`--mx`, `--my`) y efecto *tilt* 3D (`maxTilt = 12°`).
-8. **Cursor Personalizado Híbrido**: consultar el skill `custom-cursor-accessibility` cuando se habilite `CustomCursor.jsx`.',
-  '2.2.0',
+8. **Cursor Personalizado Híbrido**: consultar el skill `custom-cursor-accessibility` cuando se habilite `CustomCursor.jsx`.
+9. **PromoBanner / Hero Glass 3D**: consultar el skill `promo-banner-d1-kv-sync` para reposo minimalista, imagen edge-to-edge con `.jr-promo-sheen-sweep`, tilt 3D (`--jr-rx ±6deg`, `--jr-ry ±7deg`) + drawer oscuro glassmorphism, panel Admin en `config.promoSettings` (`15s`), `fetchPriority="high"`/`loading="eager"` en el primer slide y `prefers-reduced-motion`.',
+  '2.3.0',
   'pro',
   datetime('now')
 ),
@@ -881,7 +909,9 @@ description: Estándar oficial de Javrel Studio para búsqueda visual en Cloudfl
 
 ## 3. Optimización de Imágenes WebP (`src/utils/imageOptimizer.js`)
 - Conversión automática a **WebP** en `<canvas>` eliminando metadatos EXIF.
-- **Límites y peso adaptativo**: máximo `800×800px` para catálogo (meta `< 80 KB`) y `1200×1200px` para banners (meta `< 120 KB`), iterando calidad adaptativa desde `0.82` (`[0.82, 0.72, 0.62, 0.52, 0.44, 0.36]`).
+- **Límites y peso adaptativo**:
+  - Catálogo estándar: máximo `800×800px`, calidad inicial `0.82` (`[0.82, 0.72, 0.62, 0.52, 0.44, 0.36]`), meta `< 80 KB`.
+  - Perfil **banner/slider (`isBanner: true`)**: exportación **WebP HD** hasta `1400×1400px`, `imageSmoothingQuality = ''high''`, calidad inicial `0.88`, calidad mínima `0.52`, tope `120 KB`.
 - **Preservación de transparencia**: usar `backgroundColor: null` por defecto para conservar canal alfa en PNGs/WebPs transparentes (solo rellenar `#FFFFFF` cuando se solicite fondo blanco explícito).
 - **`optimizeAndUploadImage(source, options)`**: acepta `File`, `Blob`, `data:` URI y URLs externas (descargándolas vía `/api/image-proxy` para evitar CORS), optimiza a WebP y sube a `/api/r2/upload`.
 
@@ -893,7 +923,7 @@ description: Estándar oficial de Javrel Studio para búsqueda visual en Cloudfl
 <img src={url} alt={title} width={640} height={800} loading="lazy" decoding="async" className="w-full h-full object-contain p-4 bg-white" />
 ```
 Nunca uses `object-cover` en fichas o galerías de producto.',
-  '2.0.0',
+  '2.1.0',
   'pro',
   datetime('now')
 ),
@@ -989,6 +1019,47 @@ Arquitectura validada en producción para generar fotografías comerciales de pr
 ## 3. Composición Intacta y Exportación Liviana a R2
 - El producto o caja recortado se dibuja **intacto** encima del fondo generado (cero deformación de logos, textos o empaques) añadiendo **sombra de contacto en 2 capas** (sombra suave amplia + oclusión cercana en la base).
 - Exportación con **compresión adaptativa WebP `800×800 < 80 KB`** iterando calidades `[0.82, 0.72, 0.62, 0.52, 0.44, 0.36]` hasta cumplir el umbral de peso, y subida directa a **Cloudflare R2**.',
+  '1.0.0',
+  'pro',
+  datetime('now')
+),
+(
+  'promo-banner-d1-kv-sync',
+  'PromoBanner Glass 3D + WebP HD + Sync D1/KV & Anti-MIME',
+  'ecommerce-media',
+  'Estándar completo validado en javrelstore.shop: PromoBanner Glass 3D (edge-to-edge + .jr-promo-sheen-sweep + drawer oscuro + panel admin), WebP HD banners (1400x1400, 0.88->0.52, <=120 KB), protección anti-MIME 404 y sincronización multi-dispositivo D1 + KV.',
+  '---
+name: promo-banner-d1-kv-sync
+description: Estándar de Javrel Studio para PromoBanner / Hero Glass 3D, WebP HD en banners (isBanner: true), protección anti-MIME en Workers y sincronización D1 + KV.
+---
+
+# PromoBanner Glass 3D + WebP HD + Sync D1/KV
+
+## 1. Componente `PromoBanner` / Hero Glass 3D
+- **Reposo limpio y minimalista**: sin párrafos largos ni descripciones cortadas; solo badge de marca, titular con gradiente (`--jr-promo-primary`, `--jr-promo-secondary`, `--jr-promo-accent`), precio/disponibilidad, botón principal `Comprar ahora →`, botón `Ver detalles` y pista de interacción.
+- **Imagen edge-to-edge con efecto vidrio espejo (`sheen`)**:
+  - Contenedor sin padding ni franjas grises/moradas, `border-radius: 24px`, `overflow: hidden`, `object-fit: cover` / `object-position: center`.
+  - Capa `::after` con degradado translúcido integrado y capa `.jr-promo-sheen-sweep` (`z-index: 3`, `pointer-events: none`) con haz diagonal luminoso visible al cambiar de slide y al hacer hover, más brillo fino en bordes (`inset`).
+- **Interacción 3D + Drawer Glassmorphism**:
+  - Inclinación suave en escritorio (`perspective(1200px)`, `--jr-rx ±6deg`, `--jr-ry ±7deg`) + tarjeta oscura translúcida (`rgba(15, 23, 42, 0.58)`, `backdrop-filter: blur(18px) saturate(150%)`) con descripción concisa y hasta 4 chips con `✓`. En móvil/tablet se abre/cierra con un toque.
+- **Panel de Ajustes en modo Admin (oculto para `!isAdmin`)**:
+  - Switch de autoplay, selector de tiempo en segundos (por defecto `15s`), toggles de `sheen` y `tilt 3D`, y color pickers para primario/secundario/acento persistidos en D1 dentro de `config.promoSettings`.
+- **Optimización y accesibilidad**: `fetchPriority="high"` y `loading="eager"` solo en el primer slide, `loading="lazy"` + `decoding="async"` en los demás, `CLS = 0` y soporte para `prefers-reduced-motion: reduce`.
+
+## 2. Optimización de Imágenes (`imageOptimizer.js`)
+- Perfil **banner/slider (`isBanner: true`)**: exportación **WebP HD** hasta `1400×1400`, `imageSmoothingQuality = ''high''`, calidad inicial `0.88`, calidad mínima `0.52`, tope `120 KB`.
+
+## 3. Backend Cloudflare Workers + D1 + KV + R2
+- **Caché de assets y protección anti-MIME error (`worker.js` + `wrangler.jsonc` + `public/_headers`)**:
+  - `/assets/*` en `run_worker_first` con `Cache-Control: public, max-age=31536000, immutable`.
+  - `index.html` con `Cache-Control: no-cache, no-store, must-revalidate`, `Pragma: no-cache`, `Expires: 0`.
+  - Si una ruta `/assets/*` o extensión estática (`.js`, `.mjs`, `.css`, `.webp`, `.png`, `.svg`, `.json`, `.woff2`, `.wasm`, etc.) fuera a devolver `text/html`, responder `404 Not found` limpio (`Cache-Control: no-store`).
+- **Sincronización real multi-dispositivo (D1 + KV)**:
+  - `GET /api/sync-store`: sirve desde KV (`catalog:v1`) el payload consolidado con `config` ya parseado en el nivel raíz (`promoSlides`, `promoSettings`), `version` y `updatedAt`.
+  - `GET /api/sync-store?check=1`: validación liviana `{ ok: true, updatedAt, version }` para revalidación SWR en `visibilitychange` / `focus`.
+  - `GET /api/settings` directo de D1 (`no-store`).
+  - `POST /api/settings`: hace **merge seguro** sobre `store_settings.config_json` (nunca borra `promoSlides` ni `promoSettings` si llega un subconjunto), actualiza/purga `catalog:v1` en KV con nuevo `updatedAt` y devuelve `{ ok: true, updatedAt, cachePurged: true, config }`.
+- **Guardado estricto en cliente**: esperar siempre confirmación HTTP `200` de D1 antes de actualizar el estado local y `localStorage`.',
   '1.0.0',
   'pro',
   datetime('now')
