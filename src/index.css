@@ -73,14 +73,277 @@ body {
 
 /* ─── Premium Glass Card (Portfolio) ───────────────── */
 .card-glass-premium {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
   border: 1.5px solid rgba(255, 255, 255, 0.90);
-  border-radius: 28px;
+  border-radius: 26px;
   box-shadow:
-    0 20px 60px -16px rgba(16, 27, 69, 0.11),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+    0 24px 54px -18px rgba(37, 99, 235, 0.14),
+    0 12px 28px -12px rgba(124, 58, 237, 0.12),
+    0 2px 8px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* ═══════════════════════════════════════════════════════
+   PORTFOLIO GLASSMORPHISM 3D ULTRA PREMIUM
+   ═══════════════════════════════════════════════════════ */
+
+.portfolio-3d-section {
+  background:
+    radial-gradient(ellipse 68% 46% at 12% 16%, rgba(56, 189, 248, 0.18), transparent 62%),
+    radial-gradient(ellipse 62% 50% at 88% 22%, rgba(124, 58, 237, 0.16), transparent 62%),
+    radial-gradient(ellipse 58% 44% at 80% 82%, rgba(37, 99, 235, 0.15), transparent 60%),
+    radial-gradient(ellipse 54% 40% at 18% 86%, rgba(139, 92, 246, 0.14), transparent 60%),
+    linear-gradient(180deg, rgba(248, 250, 255, 0.86) 0%, rgba(241, 243, 255, 0.90) 48%, rgba(246, 243, 255, 0.88) 100%);
+}
+
+/* Ambient translucent glass cube (pure CSS 3D) */
+.geo-glass-cube {
+  position: absolute;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.65) 0%, rgba(56, 189, 248, 0.28) 52%, rgba(124, 58, 237, 0.34) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 18px 36px -12px rgba(37, 99, 235, 0.26),
+    inset 0 2px 4px rgba(255, 255, 255, 0.92),
+    inset -4px -6px 14px rgba(124, 58, 237, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  animation: floatGeoCube 8.5s ease-in-out infinite;
+}
+
+.geo-glass-sphere {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(147, 197, 253, 0.55) 36%, rgba(124, 58, 237, 0.42) 78%, rgba(59, 130, 246, 0.28) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 14px 28px -10px rgba(79, 70, 229, 0.28),
+    inset 0 -6px 12px rgba(37, 99, 235, 0.22);
+  pointer-events: none;
+  animation: floatGeoSphere 10s ease-in-out infinite;
+}
+
+.geo-glass-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 14px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 20px 50px -16px rgba(99, 102, 241, 0.24),
+    inset 0 2px 8px rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(124, 58, 237, 0.16);
+  pointer-events: none;
+}
+
+.geo-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(96, 165, 250, 0.55) 60%, transparent 100%);
+  pointer-events: none;
+  animation: particleDrift 6.5s ease-in-out infinite;
+}
+
+/* Outer tilt wrapper */
+.project-card-shell {
+  perspective: 1100px;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.project-card-shell:hover {
+  transform: translateY(-6px);
+}
+
+/* Main 3D Glass Card surface */
+.project-glass-panel {
+  position: relative;
+  border-radius: 26px;
+  background:
+    linear-gradient(140deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.68) 54%, rgba(244, 242, 255, 0.78) 100%);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 26px 56px -20px rgba(37, 99, 235, 0.18),
+    0 14px 32px -14px rgba(124, 58, 237, 0.15),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(99, 102, 241, 0.12);
+  transition:
+    box-shadow 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 350ms ease;
+}
+
+/* Luminous blue-violet contour ring */
+.project-glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 27px;
+  padding: 1.5px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(56, 189, 248, 0.42) 32%, rgba(99, 102, 241, 0.38) 68%, rgba(168, 85, 247, 0.45) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.78;
+  transition: opacity 350ms ease;
+  z-index: 3;
+}
+
+/* Diagonal soft glass sheen */
+.project-glass-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.12) 28%, transparent 46%, rgba(124, 58, 237, 0.04) 76%, rgba(56, 189, 248, 0.10) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.project-card-shell:hover .project-glass-panel {
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow:
+    0 36px 76px -22px rgba(37, 99, 235, 0.28),
+    0 20px 44px -16px rgba(124, 58, 237, 0.24),
+    0 0 0 1px rgba(99, 102, 241, 0.20),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+}
+
+.project-card-shell:hover .project-glass-panel::before {
+  opacity: 1;
+}
+
+/* Glass pill badge */
+.glass-pill-badge {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.90) 0%, rgba(241, 245, 255, 0.78) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 6px 16px -6px rgba(37, 99, 235, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* 3D Preview Stage & Pedestal */
+.preview-stage-3d {
+  perspective: 1100px;
+}
+
+.preview-device-3d {
+  position: relative;
+  transform: rotateY(8deg) rotateX(2.5deg);
+  transform-style: preserve-3d;
+  border-radius: 18px;
+  padding: 5px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 232, 240, 0.85) 35%, rgba(30, 41, 59, 0.92) 100%);
+  box-shadow:
+    0 24px 44px -14px rgba(15, 23, 42, 0.34),
+    0 12px 26px -10px rgba(37, 99, 235, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 400ms ease;
+}
+
+.project-card-shell:hover .preview-device-3d {
+  transform: rotateY(3deg) rotateX(1deg) scale(1.03);
+  box-shadow:
+    0 30px 56px -14px rgba(15, 23, 42, 0.36),
+    0 16px 34px -10px rgba(79, 70, 229, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.preview-pedestal {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 2px;
+  height: 26px;
+  border-radius: 9999px;
+  background:
+    radial-gradient(ellipse 85% 95% at 50% 45%, rgba(255, 255, 255, 0.92) 0%, rgba(191, 219, 254, 0.65) 42%, rgba(124, 58, 237, 0.32) 78%, transparent 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 14px 28px -8px rgba(37, 99, 235, 0.38),
+    0 4px 14px rgba(124, 58, 237, 0.24),
+    inset 0 2px 6px rgba(255, 255, 255, 0.95);
+  pointer-events: none;
+}
+
+.preview-halo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 44px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.32) 0%, rgba(124, 58, 237, 0.22) 45%, transparent 72%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+/* Primary 3D Gradient CTA Button */
+.btn-explore-3d {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 48%, #7c3aed 100%);
+  box-shadow:
+    0 12px 26px -8px rgba(79, 70, 229, 0.56),
+    0 4px 10px -2px rgba(37, 99, 235, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 0 rgba(30, 27, 75, 0.24);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+}
+
+.btn-explore-3d::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.34) 48%, transparent 72%);
+  transform: translateX(-120%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-explore-3d:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow:
+    0 16px 32px -8px rgba(79, 70, 229, 0.68),
+    0 6px 14px -2px rgba(37, 99, 235, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(30, 27, 75, 0.22);
+}
+
+.btn-explore-3d:hover::before {
+  transform: translateX(120%);
+}
+
+.btn-explore-3d:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.subtitle-gradient-3d {
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@keyframes floatGeoCube {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--cube-rot, 16deg)); }
+  50%      { transform: translate3d(0, -14px, 0) rotate(calc(var(--cube-rot, 16deg) + 6deg)); }
+}
+
+@keyframes floatGeoSphere {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -12px, 0) scale(1.04); }
+}
+
+@keyframes particleDrift {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.45; }
+  50%      { transform: translate3d(0, -10px, 0); opacity: 0.9; }
 }
 
 /* ─── Magnetic Button ──────────────────────────────── */
@@ -174,5 +437,10 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .project-card-shell:hover,
+  .project-card-shell:hover .preview-device-3d,
+  .btn-explore-3d:hover {
+    transform: none !important;
   }
 }
