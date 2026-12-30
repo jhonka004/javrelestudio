@@ -14,8 +14,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 650,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        tarjeta: resolve(__dirname, 'tarjeta.html'),
+        main: resolve(import.meta.dirname, 'index.html'),
+        tarjeta: resolve(import.meta.dirname, 'tarjeta.html'),
       },
       output: {
         manualChunks(id) {
