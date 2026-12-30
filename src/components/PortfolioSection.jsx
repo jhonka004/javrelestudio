@@ -119,7 +119,7 @@ export default function PortfolioSection() {
         </div>
 
         {/* Grid: 2 columnas amplias en escritorio, 1 columna en tablet/móvil */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 lg:gap-6 items-start">
           {PROJECTS.map((project, index) => (
             <BrowserPreviewCard
               key={project.name}

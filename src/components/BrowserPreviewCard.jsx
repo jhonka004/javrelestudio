@@ -74,15 +74,15 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
     const rect = el.getBoundingClientRect()
     const px = (e.clientX - rect.left) / rect.width
     const py = (e.clientY - rect.top) / rect.height
-    const rx = (0.5 - py) * 5.5
-    const ry = (px - 0.5) * 5.5
+    const rx = (0.5 - py) * 14
+    const ry = (px - 0.5) * 14
 
     cancelAnimationFrame(rafRef.current)
     rafRef.current = requestAnimationFrame(() => {
       el.style.setProperty('--rx', `${rx.toFixed(2)}deg`)
       el.style.setProperty('--ry', `${ry.toFixed(2)}deg`)
-      el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`)
-      el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`)
+      el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`)
+      el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`)
       el.style.setProperty('--glare', '1')
     })
   }, [isFlipped])
@@ -94,6 +94,8 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
     rafRef.current = requestAnimationFrame(() => {
       el.style.setProperty('--rx', '0deg')
       el.style.setProperty('--ry', '0deg')
+      el.style.setProperty('--mx', '50%')
+      el.style.setProperty('--my', '50%')
       el.style.setProperty('--glare', '0')
     })
   }, [])
@@ -108,27 +110,25 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
         transitionDelay: `${index * 55}ms`,
         '--rx': '0deg',
         '--ry': '0deg',
-        '--gx': '50%',
-        '--gy': '50%',
+        '--mx': '50%',
+        '--my': '50%',
         '--glare': '0',
       }}
     >
-      {/* Contenedor 3D Tilt + Flip */}
+      {/* Contenedor Flip 3D (adopta la altura exacta de la cara frontal) */}
       <div
         className="relative w-full transition-transform ease-out"
         style={{
           transformStyle: 'preserve-3d',
-          transitionDuration: '400ms',
-          transform: isFlipped
-            ? 'rotateY(180deg)'
-            : 'rotateX(var(--rx)) rotateY(var(--ry))',
+          transitionDuration: '420ms',
+          transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
         }}
       >
         {/* ═══════════════════════════════════════════════════════════
             CARA FRONTAL: Panel Glassmorphism 3D compacto (2 columnas)
            ═══════════════════════════════════════════════════════════ */}
         <div
-          className="project-glass-panel w-full overflow-hidden p-5 lg:p-6 flex flex-col gap-3.5"
+          className="project-glass-panel is-front w-full p-5 lg:p-6 flex flex-col gap-3.5"
           style={{
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
@@ -143,16 +143,11 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             aria-hidden="true"
           />
 
-          {/* Brillo especular interactivo que sigue el cursor */}
-          <div
-            className="pointer-events-none absolute inset-0 rounded-[24px] transition-opacity duration-300"
-            style={{
-              opacity: 'var(--glare)',
-              background: `radial-gradient(380px circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.44), ${accent.glow} 38%, transparent 72%)`,
-              zIndex: 2,
-            }}
-            aria-hidden="true"
-          />
+          {/* Brillo especular radial que sigue el cursor */}
+          <div className="card-cursor-glare" aria-hidden="true" />
+
+          {/* Barrido diagonal luminoso (efecto vidrio espejo al hover) */}
+          <div className="card-sheen-sweep" aria-hidden="true" />
 
           {/* CABECERA SUPERIOR: Badge glass categoría/dominio + Estado Online / Stack */}
           <div className="relative z-10 flex items-center justify-between gap-2">
@@ -182,7 +177,10 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
           </div>
 
           {/* CUERPO 2 COLUMNAS: Izquierda ~55% (Preview 3D) | Derecha ~45% (Info) */}
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-[55%_minmax(0,1fr)] gap-4 lg:gap-5 items-center">
+          <div
+            className="relative z-10 grid grid-cols-1 md:grid-cols-[55%_minmax(0,1fr)] gap-4 lg:gap-5 items-center"
+            style={{ transformStyle: 'preserve-3d' }}
+          >
 
             {/* COLUMNA IZQUIERDA: Vista previa protagonista con perspectiva 3D y pedestal */}
             <div className="preview-stage-3d relative pb-5 pl-2 sm:pl-2.5">
@@ -247,9 +245,9 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
                 </div>
               </div>
 
-              {/* Emblema 3D decorativo flotando suavemente sobre el pedestal */}
+              {/* Emblema 3D decorativo que sobresale en profundidad al hover */}
               <div
-                className="absolute -bottom-0.5 -left-1 sm:left-0 z-20 scale-[0.82] sm:scale-[0.88] origin-bottom-left transition-transform duration-400 ease-out group-hover:-translate-y-1 group-hover:scale-95"
+                className="preview-decor-3d absolute -bottom-0.5 -left-1 sm:left-0 z-20 origin-bottom-left"
                 aria-hidden="true"
               >
                 <ProjectDecor3D previewId={previewId} />
@@ -306,7 +304,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             CARA TRASERA (Flip 3D): Ficha Técnica & Stack completo
            ═══════════════════════════════════════════════════════════ */}
         <div
-          className="project-glass-panel absolute inset-0 w-full h-full overflow-hidden flex flex-col justify-between p-5 lg:p-6"
+          className="project-glass-panel is-back overflow-hidden flex flex-col justify-between p-5 lg:p-6"
           style={{
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',

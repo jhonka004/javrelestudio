@@ -142,33 +142,40 @@ body {
 
 /* Outer tilt wrapper */
 .project-card-shell {
-  perspective: 1100px;
-  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.project-card-shell:hover {
-  transform: translateY(-6px);
+  perspective: 1200px;
 }
 
 /* Main 3D Glass Card surface */
 .project-glass-panel {
-  position: relative;
   border-radius: 24px;
   background:
-    linear-gradient(140deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.58) 54%, rgba(244, 242, 255, 0.64) 100%);
+    linear-gradient(140deg, rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.58) 54%, rgba(244, 242, 255, 0.66) 100%);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1.5px solid rgba(255, 255, 255, 0.88);
   box-shadow:
-    0 22px 48px -18px rgba(15, 23, 42, 0.16),
-    0 12px 26px -14px rgba(79, 70, 229, 0.16),
+    0 20px 44px -18px rgba(15, 23, 42, 0.16),
+    0 10px 24px -14px rgba(79, 70, 229, 0.16),
     0 2px 6px rgba(15, 23, 42, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
     inset 0 -1px 0 rgba(79, 70, 229, 0.10);
+  transform-style: preserve-3d;
   transition:
     box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 320ms ease;
+    border-color 320ms ease,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.project-glass-panel.is-front {
+  position: relative;
+}
+
+.project-glass-panel.is-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* Luminous blue-violet contour ring */
@@ -178,7 +185,7 @@ body {
   inset: -1px;
   border-radius: 25px;
   padding: 1.5px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(29, 78, 216, 0.34) 34%, rgba(79, 70, 229, 0.34) 68%, rgba(109, 40, 217, 0.38) 100%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(29, 78, 216, 0.36) 34%, rgba(79, 70, 229, 0.36) 68%, rgba(109, 40, 217, 0.42) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -194,17 +201,65 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 24px;
-  background: linear-gradient(118deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.08) 28%, transparent 48%, rgba(79, 70, 229, 0.04) 80%, rgba(29, 78, 216, 0.08) 100%);
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.08) 28%, transparent 48%, rgba(79, 70, 229, 0.04) 80%, rgba(29, 78, 216, 0.08) 100%);
   pointer-events: none;
   z-index: 1;
 }
 
-.project-card-shell:hover .project-glass-panel {
+/* Dynamic radial specular reflection following cursor */
+.card-cursor-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  pointer-events: none;
+  opacity: var(--glare, 0);
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.42), transparent 55%);
+  transition: opacity 260ms ease;
+  z-index: 2;
+}
+
+/* Mirror diagonal sweep sheen on hover */
+.card-sheen-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.card-sheen-sweep::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -75%;
+  width: 55%;
+  height: 160%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 32%,
+    rgba(255, 255, 255, 0.52) 50%,
+    rgba(255, 255, 255, 0.08) 68%,
+    transparent 100%
+  );
+  transform: skewX(-18deg) translate3d(0, 0, 0);
+  transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+  opacity: 0;
+}
+
+.project-card-shell:hover .card-sheen-sweep::before {
+  transform: skewX(-18deg) translate3d(380%, 0, 0);
+  opacity: 1;
+}
+
+.project-card-shell:hover .project-glass-panel.is-front {
   border-color: rgba(255, 255, 255, 1);
+  transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px);
   box-shadow:
-    0 36px 76px -22px rgba(37, 99, 235, 0.28),
-    0 20px 44px -16px rgba(124, 58, 237, 0.24),
-    0 0 0 1px rgba(99, 102, 241, 0.20),
+    0 34px 72px -20px rgba(29, 78, 216, 0.28),
+    0 18px 40px -14px rgba(109, 40, 217, 0.24),
+    0 0 0 1px rgba(79, 70, 229, 0.24),
     inset 0 1.5px 0 rgba(255, 255, 255, 1);
 }
 
@@ -226,11 +281,12 @@ body {
 /* 3D Preview Stage & Pedestal */
 .preview-stage-3d {
   perspective: 1100px;
+  transform-style: preserve-3d;
 }
 
 .preview-device-3d {
   position: relative;
-  transform: rotateY(8deg) rotateX(2.5deg);
+  transform: rotateY(8deg) rotateX(2.5deg) translateZ(8px);
   transform-style: preserve-3d;
   border-radius: 18px;
   padding: 5px;
@@ -239,15 +295,24 @@ body {
     0 24px 44px -14px rgba(15, 23, 42, 0.34),
     0 12px 26px -10px rgba(37, 99, 235, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 400ms ease;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 380ms ease;
 }
 
 .project-card-shell:hover .preview-device-3d {
-  transform: rotateY(3deg) rotateX(1deg) scale(1.03);
+  transform: rotateY(2deg) rotateX(1deg) translateZ(26px) scale(1.03);
   box-shadow:
-    0 30px 56px -14px rgba(15, 23, 42, 0.36),
-    0 16px 34px -10px rgba(79, 70, 229, 0.34),
+    0 32px 58px -14px rgba(15, 23, 42, 0.38),
+    0 18px 36px -10px rgba(79, 70, 229, 0.36),
     inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.preview-decor-3d {
+  transform: translateZ(16px) scale(0.84);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-card-shell:hover .preview-decor-3d {
+  transform: translateZ(34px) translateY(-4px) scale(0.96);
 }
 
 .preview-pedestal {
@@ -440,8 +505,10 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .project-card-shell:hover,
+  .project-card-shell:hover .project-glass-panel.is-front,
   .project-card-shell:hover .preview-device-3d,
+  .project-card-shell:hover .preview-decor-3d,
+  .project-card-shell:hover .card-sheen-sweep::before,
   .btn-explore-3d:hover {
     transform: none !important;
   }
