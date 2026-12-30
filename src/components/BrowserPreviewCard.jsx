@@ -110,7 +110,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className={`reveal project-card-shell group relative ${isFlipped ? 'is-flipped' : ''}`}
+      className="reveal project-card-shell group relative"
       style={{
         transitionDelay: `${index * 55}ms`,
         '--rx': '0deg',
@@ -120,15 +120,11 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
         '--glare': '0',
       }}
     >
-      {/* Contenedor CSS Grid de 1 celda: ambas caras comparten la misma altura y nunca colapsan */}
-      <div className="project-flip-container">
-        {/* ═══════════════════════════════════════════════════════════
+      {!isFlipped ? (
+        /* ═══════════════════════════════════════════════════════════
             CARA FRONTAL: Panel Glassmorphism 3D compacto (2 columnas)
-           ═══════════════════════════════════════════════════════════ */}
-        <div
-          className="project-glass-panel is-front w-full p-5 lg:p-6 flex flex-col gap-3.5"
-          aria-hidden={isFlipped}
-        >
+           ═══════════════════════════════════════════════════════════ */
+        <div key="front" className="project-glass-panel w-full p-5 lg:p-6 flex flex-col gap-3.5">
           {/* Luz ambiental interna sutil en base de la tarjeta */}
           <div
             className="pointer-events-none absolute inset-0 rounded-[24px]"
@@ -294,13 +290,13 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             </div>
           </div>
         </div>
-
-        {/* ═══════════════════════════════════════════════════════════
-            CARA TRASERA: Ficha Técnica & Stack completo (Grid overlay)
-           ═══════════════════════════════════════════════════════════ */}
+      ) : (
+        /* ═══════════════════════════════════════════════════════════
+            CARA TRASERA: Ficha Técnica & Stack completo
+           ═══════════════════════════════════════════════════════════ */
         <div
-          className="project-glass-panel project-glass-back is-back overflow-hidden flex flex-col justify-between p-5 lg:p-6"
-          aria-hidden={!isFlipped}
+          key="back"
+          className="project-glass-panel project-glass-back w-full overflow-hidden flex flex-col justify-between gap-4 p-5 lg:p-6"
         >
           <div className="relative z-[2]">
             <div className="flex items-start justify-between gap-2 mb-3 pb-2.5 border-b border-slate-300/70">
@@ -368,7 +364,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             <ArrowRight className="relative z-10 w-3.5 h-3.5" />
           </a>
         </div>
-      </div>
+      )}
     </article>
   )
 }
