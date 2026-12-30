@@ -120,28 +120,14 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
         '--glare': '0',
       }}
     >
-      {/* Contenedor Flip 3D (adopta la altura exacta de la cara frontal) */}
-      <div
-        className="relative w-full transition-transform ease-out"
-        style={{
-          transformStyle: 'preserve-3d',
-          transitionDuration: '420ms',
-          transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-        }}
-      >
+      {/* Contenedor CSS Grid de 1 celda: ambas caras comparten la misma altura y nunca colapsan */}
+      <div className="project-flip-container">
         {/* ═══════════════════════════════════════════════════════════
             CARA FRONTAL: Panel Glassmorphism 3D compacto (2 columnas)
            ═══════════════════════════════════════════════════════════ */}
         <div
           className="project-glass-panel is-front w-full p-5 lg:p-6 flex flex-col gap-3.5"
-          style={{
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            opacity: isFlipped ? 0 : 1,
-            visibility: isFlipped ? 'hidden' : 'visible',
-            pointerEvents: isFlipped ? 'none' : 'auto',
-            transition: 'opacity 180ms ease, visibility 180ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease, border-color 320ms ease',
-          }}
+          aria-hidden={isFlipped}
         >
           {/* Luz ambiental interna sutil en base de la tarjeta */}
           <div
@@ -310,15 +296,11 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
         </div>
 
         {/* ═══════════════════════════════════════════════════════════
-            CARA TRASERA (Flip 3D): Ficha Técnica & Stack completo
+            CARA TRASERA: Ficha Técnica & Stack completo (Grid overlay)
            ═══════════════════════════════════════════════════════════ */}
         <div
           className="project-glass-panel project-glass-back is-back overflow-hidden flex flex-col justify-between p-5 lg:p-6"
-          style={{
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            transform: 'rotateY(180deg)',
-          }}
+          aria-hidden={!isFlipped}
         >
           <div className="relative z-[2]">
             <div className="flex items-start justify-between gap-2 mb-3 pb-2.5 border-b border-slate-300/70">
