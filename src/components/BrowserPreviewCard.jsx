@@ -12,7 +12,7 @@
  */
 
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { Check, ArrowRight, Cloud, ShoppingBag, Sparkles, Cpu, Gem, Footprints, Utensils, Smartphone } from 'lucide-react'
+import { Check, ArrowRight, Globe, Cloud, ShoppingBag, Sparkles, Cpu, Gem, Footprints, Utensils, Smartphone } from 'lucide-react'
 import ProjectDecor3D from './ProjectDecor3D'
 
 const TAG_ICONS = {
@@ -70,7 +70,6 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
   }, [])
 
   const handleMouseMove = useCallback((e) => {
-    if (isFlipped) return
     if (window.matchMedia && (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(pointer: fine)').matches)) {
       return
     }
@@ -90,7 +89,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
       el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`)
       el.style.setProperty('--glare', '1')
     })
-  }, [isFlipped])
+  }, [])
 
   const handleMouseLeave = useCallback(() => {
     const el = cardRef.current
@@ -292,60 +291,103 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
         </div>
       ) : (
         /* ═══════════════════════════════════════════════════════════
-            CARA TRASERA: Ficha Técnica & Stack completo
+            CARA TRASERA: Ficha Técnica & Stack — Glassmorphism 3D Ultra Premium
            ═══════════════════════════════════════════════════════════ */
         <div
           key="back"
-          className="project-glass-panel project-glass-back w-full overflow-hidden flex flex-col justify-between gap-4 p-5 lg:p-6"
+          className="project-glass-panel project-glass-back w-full overflow-hidden flex flex-col justify-between gap-3.5 p-5 lg:p-6"
         >
-          <div className="relative z-[2]">
-            <div className="flex items-start justify-between gap-2 mb-3 pb-2.5 border-b border-slate-300/70">
-              <div className="min-w-0">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest subtitle-gradient-3d">
-                  Ficha Técnica · Stack
+          {/* Barra superior fina con gradiente cyan → azul → violeta */}
+          <div className="project-back-topbar" aria-hidden="true" />
+
+          {/* Brillo especular radial que sigue el cursor */}
+          <div className="card-cursor-glare" aria-hidden="true" />
+
+          {/* Barrido diagonal luminoso (efecto vidrio espejo al hover) */}
+          <div className="card-sheen-sweep" aria-hidden="true" />
+
+          <div className="relative z-[2] space-y-3.5">
+            {/* Encabezado tipo panel de ingeniería */}
+            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-indigo-200/50">
+              <div className="min-w-0 space-y-1.5">
+                <span className="glass-pill-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #2563eb 50%, #7c3aed 100%)' }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] subtitle-gradient-3d">
+                    Ficha Técnica · Stack
+                  </span>
                 </span>
-                <h4 className="project-title text-lg lg:text-xl text-[#0b1220] truncate">{name}</h4>
-                <p className="font-mono text-[11px] text-[#334155] truncate">{host}</p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="project-title text-lg lg:text-xl text-[#0b1220] truncate">
+                    {name}
+                  </h4>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/75 border border-indigo-200/60 font-mono text-[10px] font-medium text-[#334155] truncate max-w-full">
+                    <Globe className="w-3 h-3 text-[#2563eb] shrink-0" />
+                    <span className="truncate">{host}</span>
+                  </span>
+                </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setIsFlipped(false)}
-                className="stack-chip-back px-3 py-1 rounded-full text-[11px] font-mono font-semibold hover:bg-white transition-colors shrink-0"
+                className="back-btn-glass px-3 py-1 rounded-full text-[11px] font-mono font-semibold shrink-0 cursor-pointer"
               >
                 ← Vista previa
               </button>
             </div>
 
-            <p className="text-[12.5px] text-[#334155] leading-relaxed mb-3 line-clamp-2">
+            <p className="text-[12.5px] text-[#334155] leading-relaxed line-clamp-2">
               {desc}
             </p>
 
-            <div className="mb-3">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#334155] mb-1.5">
+            {/* Chips tecnológicos premium */}
+            <div>
+              <div className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-[#475569] mb-2">
                 Stack Principal
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {techStack.map((tech) => (
+                {techStack.map((tech, idx) => (
                   <span
                     key={tech}
-                    className="stack-chip-back px-2.5 py-0.5 rounded-lg text-[10.5px] font-mono font-semibold"
+                    className="stack-chip-back inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold"
                   >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{
+                        background:
+                          idx % 3 === 0
+                            ? 'linear-gradient(135deg, #06b6d4, #2563eb)'
+                            : idx % 3 === 1
+                              ? 'linear-gradient(135deg, #2563eb, #4f46e5)'
+                              : 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+                      }}
+                      aria-hidden="true"
+                    />
                     {tech}
                   </span>
                 ))}
               </div>
             </div>
 
+            {/* Lista de arquitectura / características en mini-bloques glass */}
             {specs.length > 0 && (
-              <ul className="space-y-1">
+              <ul className="space-y-1.5">
                 {specs.map((item) => (
-                  <li key={item} className="flex items-center gap-2 text-[11.5px] font-medium text-[#0f172a]">
+                  <li
+                    key={item}
+                    className="spec-row-glass flex items-center gap-2 px-3 py-1.5 text-[11.5px] font-medium text-[#0f172a]"
+                  >
                     <span
-                      className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 text-white"
+                      className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-white shadow-[0_2px_6px_-1px_rgba(37,99,235,0.45)]"
                       style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #4f46e5 52%, #6d28d9 100%)' }}
                       aria-hidden="true"
                     >
-                      <Check className="w-2 h-2" strokeWidth={3} />
+                      <Check className="w-2.5 h-2.5" strokeWidth={3} />
                     </span>
                     <span className="truncate">{item}</span>
                   </li>
@@ -361,7 +403,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             className="btn-explore-3d relative z-[2] inline-flex items-center justify-center gap-2 w-full px-4 py-2 rounded-full font-semibold text-xs text-white"
           >
             <span className="relative z-10">Abrir {host}</span>
-            <ArrowRight className="relative z-10 w-3.5 h-3.5" />
+            <ArrowRight className="relative z-10 w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
           </a>
         </div>
       )}
