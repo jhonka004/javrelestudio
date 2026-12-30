@@ -103,7 +103,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="reveal project-card-shell group relative h-full"
+      className="reveal project-card-shell group relative"
       style={{
         transitionDelay: `${index * 55}ms`,
         '--rx': '0deg',
@@ -115,20 +115,20 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
     >
       {/* Contenedor 3D Tilt + Flip */}
       <div
-        className="relative w-full h-full transition-transform duration-400 ease-out"
+        className="relative w-full transition-transform ease-out"
         style={{
           transformStyle: 'preserve-3d',
-          transitionDuration: '420ms',
+          transitionDuration: '400ms',
           transform: isFlipped
             ? 'rotateY(180deg)'
             : 'rotateX(var(--rx)) rotateY(var(--ry))',
         }}
       >
         {/* ═══════════════════════════════════════════════════════════
-            CARA FRONTAL: Panel Glassmorphism 3D de 2 columnas
+            CARA FRONTAL: Panel Glassmorphism 3D compacto (2 columnas)
            ═══════════════════════════════════════════════════════════ */}
         <div
-          className="project-glass-panel w-full h-full overflow-hidden p-4 sm:p-5 lg:p-6 flex flex-col gap-4"
+          className="project-glass-panel w-full overflow-hidden p-5 lg:p-6 flex flex-col gap-3.5"
           style={{
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
@@ -136,19 +136,19 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
         >
           {/* Luz ambiental interna sutil en base de la tarjeta */}
           <div
-            className="pointer-events-none absolute inset-0 rounded-[26px]"
+            className="pointer-events-none absolute inset-0 rounded-[24px]"
             style={{
-              background: `radial-gradient(ellipse 65% 60% at 24% 78%, ${accent.halo}, transparent 68%), radial-gradient(ellipse 50% 50% at 92% 14%, rgba(124, 58, 237, 0.08), transparent 65%)`,
+              background: `radial-gradient(ellipse 65% 60% at 24% 78%, ${accent.halo}, transparent 68%), radial-gradient(ellipse 50% 50% at 92% 14%, rgba(79, 70, 229, 0.08), transparent 65%)`,
             }}
             aria-hidden="true"
           />
 
           {/* Brillo especular interactivo que sigue el cursor */}
           <div
-            className="pointer-events-none absolute inset-0 rounded-[26px] transition-opacity duration-300"
+            className="pointer-events-none absolute inset-0 rounded-[24px] transition-opacity duration-300"
             style={{
               opacity: 'var(--glare)',
-              background: `radial-gradient(380px circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.48), ${accent.glow} 38%, transparent 72%)`,
+              background: `radial-gradient(380px circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.44), ${accent.glow} 38%, transparent 72%)`,
               zIndex: 2,
             }}
             aria-hidden="true"
@@ -157,7 +157,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
           {/* CABECERA SUPERIOR: Badge glass categoría/dominio + Estado Online / Stack */}
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span
-              className="glass-pill-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide max-w-[68%]"
+              className="glass-pill-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide max-w-[70%]"
               style={{ color: accent.pillText }}
             >
               <TagIcon className="w-3.5 h-3.5 shrink-0" />
@@ -171,7 +171,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             <button
               type="button"
               onClick={() => setIsFlipped(true)}
-              className="glass-pill-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#0f172a] hover:scale-105 active:scale-95 transition-transform shrink-0"
+              className="glass-pill-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-[#0b1220] hover:scale-105 active:scale-95 transition-transform shrink-0"
               title="Ver ficha técnica y stack"
               aria-label={`Ver ficha técnica de ${name}`}
             >
@@ -181,11 +181,11 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             </button>
           </div>
 
-          {/* CUERPO 2 COLUMNAS: Izquierda ~56% (Preview 3D) | Derecha ~44% (Info) */}
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-[56%_minmax(0,1fr)] gap-5 lg:gap-6 items-center my-auto">
+          {/* CUERPO 2 COLUMNAS: Izquierda ~55% (Preview 3D) | Derecha ~45% (Info) */}
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-[55%_minmax(0,1fr)] gap-4 lg:gap-5 items-center">
 
             {/* COLUMNA IZQUIERDA: Vista previa protagonista con perspectiva 3D y pedestal */}
-            <div className="preview-stage-3d relative pt-1 pb-7 pl-2 sm:pl-3">
+            <div className="preview-stage-3d relative pb-5 pl-2 sm:pl-2.5">
               {/* Halo y pedestal radial azul-violeta en la base */}
               <div className="preview-halo" aria-hidden="true" />
               <div className="preview-pedestal" aria-hidden="true" />
@@ -221,7 +221,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
                   ) : (
                     <div className="w-full h-full flex flex-col justify-between p-4 bg-gradient-to-br from-white via-blue-50 to-violet-50">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono font-bold text-[#0f172a] bg-white/90 px-2 py-0.5 rounded border border-blue-100">
+                        <span className="text-[10px] font-mono font-bold text-[#0b1220] bg-white/90 px-2 py-0.5 rounded border border-blue-100">
                           {host}
                         </span>
                         <span className="text-[10px] font-mono text-emerald-600 font-semibold">● Online</span>
@@ -229,11 +229,11 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-lg bg-white/90 p-2 border border-blue-100">
                           <div className="text-[9px] text-slate-400">UPTIME</div>
-                          <div className="text-sm font-black text-[#0f172a]">99.9%</div>
+                          <div className="text-sm font-black text-[#0b1220]">99.9%</div>
                         </div>
                         <div className="rounded-lg bg-white/90 p-2 border border-blue-100">
                           <div className="text-[9px] text-slate-400">CORE</div>
-                          <div className="text-sm font-black text-[#2563eb] truncate">{techStack[0] || 'React'}</div>
+                          <div className="text-sm font-black text-[#1d4ed8] truncate">{techStack[0] || 'React'}</div>
                         </div>
                       </div>
                     </div>
@@ -249,54 +249,54 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
 
               {/* Emblema 3D decorativo flotando suavemente sobre el pedestal */}
               <div
-                className="absolute -bottom-0.5 -left-1 sm:left-0 z-20 scale-[0.88] sm:scale-95 origin-bottom-left transition-transform duration-400 ease-out group-hover:-translate-y-1.5 group-hover:scale-100"
+                className="absolute -bottom-0.5 -left-1 sm:left-0 z-20 scale-[0.82] sm:scale-[0.88] origin-bottom-left transition-transform duration-400 ease-out group-hover:-translate-y-1 group-hover:scale-95"
                 aria-hidden="true"
               >
                 <ProjectDecor3D previewId={previewId} />
               </div>
             </div>
 
-            {/* COLUMNA DERECHA: Información escaneable y CTA 3D */}
-            <div className="flex flex-col justify-between gap-3.5 min-w-0">
-              <div className="space-y-1.5">
-                <h3 className="text-xl sm:text-[22px] font-black text-[#0f172a] leading-tight tracking-tight">
+            {/* COLUMNA DERECHA: Tipografía ejecutiva y CTA 3D compacto */}
+            <div className="flex flex-col gap-2.5 min-w-0">
+              <div className="space-y-1">
+                <h3 className="project-title text-xl lg:text-2xl">
                   {name}
                 </h3>
                 {subtitle && (
-                  <p className="subtitle-gradient-3d text-sm font-extrabold leading-snug">
+                  <p className="subtitle-gradient-3d text-[13px] font-bold leading-snug tracking-[-0.01em]">
                     {subtitle}
                   </p>
                 )}
-                <p className="text-[13px] text-[#475569] leading-relaxed pt-0.5">
+                <p className="text-[12.5px] text-[#475569] leading-[1.45] pt-0.5 line-clamp-2">
                   {desc}
                 </p>
               </div>
 
               {/* Lista de 3 características clave con check circular azul */}
-              <ul className="space-y-1.5">
+              <ul className="space-y-1">
                 {keyFeatures.map((feature) => (
-                  <li key={feature} className="flex items-center gap-2 text-[12.5px] font-medium text-[#1e293b]">
+                  <li key={feature} className="flex items-center gap-2 text-[12px] font-medium text-[#1e293b]">
                     <span
-                      className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 text-white shadow-[0_3px_8px_-2px_rgba(37,99,235,0.55)]"
-                      style={{ background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)' }}
+                      className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-white shadow-[0_2px_6px_-1px_rgba(29,78,216,0.45)]"
+                      style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #4f46e5 52%, #6d28d9 100%)' }}
                       aria-hidden="true"
                     >
-                      <Check className="w-3 h-3" strokeWidth={3} />
+                      <Check className="w-2.5 h-2.5" strokeWidth={3} />
                     </span>
                     <span className="truncate">{feature}</span>
                   </li>
                 ))}
               </ul>
 
-              {/* Botón principal 3D con degradado azul eléctrico → violeta */}
+              {/* Botón principal compacto y ejecutivo */}
               <a
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-explore-3d inline-flex items-center justify-center gap-2 w-full px-5 py-2.5 rounded-full font-bold text-xs sm:text-[13px] text-white mt-0.5"
+                className="btn-explore-3d inline-flex items-center justify-center gap-2 w-full px-4 py-2 rounded-full font-semibold text-xs sm:text-[12.5px] text-white mt-0.5 tracking-[-0.01em]"
               >
                 <span className="relative z-10">Explorar plataforma</span>
-                <ArrowRight className="relative z-10 w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                <ArrowRight className="relative z-10 w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
               </a>
             </div>
           </div>
@@ -306,7 +306,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             CARA TRASERA (Flip 3D): Ficha Técnica & Stack completo
            ═══════════════════════════════════════════════════════════ */}
         <div
-          className="project-glass-panel absolute inset-0 w-full h-full overflow-hidden flex flex-col justify-between p-5 sm:p-6"
+          className="project-glass-panel absolute inset-0 w-full h-full overflow-hidden flex flex-col justify-between p-5 lg:p-6"
           style={{
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
@@ -314,36 +314,36 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
           }}
         >
           <div className="relative z-10">
-            <div className="flex items-start justify-between gap-2 mb-4 pb-3 border-b border-slate-200/80">
+            <div className="flex items-start justify-between gap-2 mb-3 pb-2.5 border-b border-slate-200/80">
               <div className="min-w-0">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest subtitle-gradient-3d">
                   Ficha Técnica · Stack
                 </span>
-                <h4 className="text-xl font-black text-[#0f172a] truncate">{name}</h4>
+                <h4 className="project-title text-lg lg:text-xl truncate">{name}</h4>
                 <p className="font-mono text-[11px] text-slate-500 truncate">{host}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsFlipped(false)}
-                className="glass-pill-badge px-3.5 py-1.5 rounded-full text-xs font-mono font-semibold text-[#0f172a] hover:scale-105 active:scale-95 transition-transform shrink-0"
+                className="glass-pill-badge px-3 py-1 rounded-full text-[11px] font-mono font-semibold text-[#0b1220] hover:scale-105 active:scale-95 transition-transform shrink-0"
               >
                 ← Vista previa
               </button>
             </div>
 
-            <p className="text-sm text-[#475569] leading-relaxed mb-4">
+            <p className="text-[12.5px] text-[#475569] leading-relaxed mb-3 line-clamp-2">
               {desc}
             </p>
 
-            <div className="mb-4">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-2">
+            <div className="mb-3">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                 Stack Principal
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {techStack.map((tech) => (
                   <span
                     key={tech}
-                    className="glass-pill-badge px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold text-[#0f172a]"
+                    className="glass-pill-badge px-2.5 py-0.5 rounded-lg text-[10.5px] font-mono font-semibold text-[#0b1220]"
                   >
                     {tech}
                   </span>
@@ -352,17 +352,17 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             </div>
 
             {specs.length > 0 && (
-              <ul className="space-y-1.5">
+              <ul className="space-y-1">
                 {specs.map((item) => (
-                  <li key={item} className="flex items-center gap-2 text-xs font-medium text-[#1e293b]">
+                  <li key={item} className="flex items-center gap-2 text-[11.5px] font-medium text-[#1e293b]">
                     <span
-                      className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-white"
-                      style={{ background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)' }}
+                      className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 text-white"
+                      style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #4f46e5 52%, #6d28d9 100%)' }}
                       aria-hidden="true"
                     >
-                      <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                      <Check className="w-2 h-2" strokeWidth={3} />
                     </span>
-                    <span>{item}</span>
+                    <span className="truncate">{item}</span>
                   </li>
                 ))}
               </ul>
@@ -373,10 +373,10 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-explore-3d relative z-10 inline-flex items-center justify-center gap-2 w-full px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm text-white"
+            className="btn-explore-3d relative z-10 inline-flex items-center justify-center gap-2 w-full px-4 py-2 rounded-full font-semibold text-xs text-white"
           >
             <span className="relative z-10">Abrir {host}</span>
-            <ArrowRight className="relative z-10 w-4 h-4" />
+            <ArrowRight className="relative z-10 w-3.5 h-3.5" />
           </a>
         </div>
       </div>
