@@ -1,8 +1,10 @@
 /**
  * PortfolioSection.jsx — Galería Glassmorphism 3D Ultra Premium
- * Conserva los 8 proyectos reales y todas sus URLs intactas.
+ * Conserva los 10 proyectos reales y todas sus URLs intactas.
  */
 import BrowserPreviewCard from './BrowserPreviewCard'
+import ariadnashopPreview from '../assets/ariadnashop-preview.webp'
+import atelierVeraPreview from '../assets/atelier-vera-preview.webp'
 
 const PROJECTS = [
   {
@@ -93,6 +95,30 @@ const PROJECTS = [
     features: ['Amplia variedad', 'Precios competitivos', 'Compra segura'],
     specs: ['Filtrado ultrarrápido por marca y modelo', 'Distribución global en Cloudflare Edge', 'Interfaz ligera orientada a ventas'],
   },
+  {
+    name: 'AriadnaShop',
+    subtitle: 'Moda que Inspira',
+    desc: 'Tienda online de moda, con las últimas tendencias y estilo único.',
+    url: 'https://ariadnashop.pages.dev/',
+    tag: 'MODA & ESTILO',
+    previewId: 'ariadnashop',
+    image: ariadnashopPreview,
+    techStack: ['Cloudflare Pages', 'React', 'Vite', 'D1 Database'],
+    features: ['Ropa de moda', 'Envíos a todo el país', 'Compra segura'],
+    specs: ['Catálogo editorial optimizado para móvil', 'Despliegue global ultrarrápido en Cloudflare Edge', 'Flujo de compra ágil con gestión de pedidos'],
+  },
+  {
+    name: 'Atelier Véra',
+    subtitle: 'Moda con propósito',
+    desc: 'Tienda online de moda contemporánea con diseños exclusivos y tendencias actuales.',
+    url: 'https://atelier-vera-tienda.jhonkavasquez.workers.dev/',
+    tag: 'MODA & ESTILO',
+    previewId: 'ateliervera',
+    image: atelierVeraPreview,
+    techStack: ['Cloudflare Workers', 'D1 Database', 'React', 'Vite'],
+    features: ['Diseños exclusivos', 'Envíos a todo el país', 'Compra segura'],
+    specs: ['Arquitectura serverless en Cloudflare Workers', 'Base de datos D1 para inventario detal y mayorista', 'Experiencia visual de alta conversión'],
+  },
 ]
 
 export default function PortfolioSection() {
@@ -114,7 +140,7 @@ export default function PortfolioSection() {
             Nuestros <span className="subtitle-gradient-3d">Proyectos</span>
           </h2>
           <p className="text-[#475569] text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
-            Ocho plataformas reales en producción — diseñadas con arquitectura moderna, rendimiento extremo y estética Glassmorphism 3D.
+            Diez plataformas reales en producción — diseñadas con arquitectura moderna, rendimiento extremo y estética Glassmorphism 3D.
           </p>
         </div>
 

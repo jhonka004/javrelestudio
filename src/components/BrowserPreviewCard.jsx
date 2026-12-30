@@ -24,6 +24,8 @@ const TAG_ICONS = {
   realpe: Footprints,
   mrpollo: Utensils,
   jrcellcity: Smartphone,
+  ariadnashop: ShoppingBag,
+  ateliervera: Sparkles,
 }
 
 const ACCENT_COLORS = {
@@ -35,6 +37,8 @@ const ACCENT_COLORS = {
   realpe: { pillText: '#2563eb', glow: 'rgba(37, 99, 235, 0.22)', halo: 'rgba(56, 189, 248, 0.28)' },
   mrpollo: { pillText: '#d97706', glow: 'rgba(245, 158, 11, 0.24)', halo: 'rgba(251, 191, 36, 0.26)' },
   jrcellcity: { pillText: '#6d28d9', glow: 'rgba(109, 40, 217, 0.24)', halo: 'rgba(139, 92, 246, 0.26)' },
+  ariadnashop: { pillText: '#7c3aed', glow: 'rgba(124, 58, 237, 0.24)', halo: 'rgba(168, 85, 247, 0.28)' },
+  ateliervera: { pillText: '#db2777', glow: 'rgba(219, 39, 119, 0.24)', halo: 'rgba(236, 72, 153, 0.26)' },
 }
 
 export default function BrowserPreviewCard({ project, index = 0 }) {
@@ -45,6 +49,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
     url,
     tag,
     previewId,
+    image,
     techStack = [],
     features = [],
     specs = [],
@@ -207,7 +212,7 @@ export default function BrowserPreviewCard({ project, index = 0 }) {
                 <div className="relative aspect-[16/10] w-full overflow-hidden rounded-b-[13px] bg-slate-100">
                   {!imgError ? (
                     <img
-                      src={`/previews/${previewId}.webp`}
+                      src={image || `/previews/${previewId}.webp`}
                       alt={`Vista previa real de ${name}`}
                       width={1440}
                       height={900}

@@ -137,6 +137,40 @@ export default function ProjectDecor3D({ previewId }) {
         </svg>
       )
 
+    case 'ariadnashop':
+      return (
+        <svg viewBox="0 0 80 80" className="w-16 h-16 drop-shadow-[0_12px_18px_rgba(124,58,237,0.45)]">
+          <defs>
+            <linearGradient id="ariadnaBag" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#A855F7" />
+              <stop offset="55%" stopColor="#7C3AED" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </linearGradient>
+          </defs>
+          <path d="M29 28v-4a11 11 0 0122 0v4" fill="none" stroke="#EDE9FE" strokeWidth="4" strokeLinecap="round" />
+          <rect x="14" y="26" width="52" height="42" rx="14" fill="url(#ariadnaBag)" />
+          <rect x="17" y="29" width="46" height="16" rx="10" fill="#FFFFFF" fillOpacity="0.18" />
+          <path d="M40 39l3.2 6.6 7.3 1-5.3 5.1 1.3 7.3-6.5-3.5-6.5 3.5 1.3-7.3-5.3-5.1 7.3-1z" fill="#FFFFFF" />
+        </svg>
+      )
+
+    case 'ateliervera':
+      return (
+        <svg viewBox="0 0 80 80" className="w-16 h-16 drop-shadow-[0_12px_18px_rgba(219,39,119,0.45)]">
+          <defs>
+            <linearGradient id="atelierGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#F472B6" />
+              <stop offset="55%" stopColor="#DB2777" />
+              <stop offset="100%" stopColor="#7C3AED" />
+            </linearGradient>
+          </defs>
+          <rect x="12" y="12" width="56" height="56" rx="16" fill="url(#atelierGrad)" />
+          <rect x="15" y="15" width="50" height="22" rx="11" fill="#FFFFFF" fillOpacity="0.18" />
+          <polygon points="40,22 54,34 40,58 26,34" fill="#FFFFFF" fillOpacity="0.92" />
+          <polygon points="40,28 48,35 40,50 32,35" fill="#FBCFE8" />
+        </svg>
+      )
+
     default:
       return (
         <svg viewBox="0 0 80 80" className="w-16 h-16 drop-shadow-[0_12px_18px_rgba(121,43,255,0.45)]">
