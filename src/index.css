@@ -163,10 +163,8 @@ body {
   transform-style: preserve-3d;
   animation: cardReveal 220ms ease both;
   transition:
-    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 320ms ease,
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
 }
 
 .project-glass-back {
@@ -334,6 +332,7 @@ body {
 }
 
 .project-card-shell:hover .project-glass-panel {
+  will-change: transform;
   border-color: rgba(255, 255, 255, 1);
   transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px);
   box-shadow:

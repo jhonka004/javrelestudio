@@ -97,7 +97,7 @@ export default function ContactSection() {
   return (
     <section
       id="contact"
-      className="contact-section-3d relative py-24 sm:py-28 px-4 lg:px-8"
+      className="contact-section-3d cv-auto relative py-24 sm:py-28 px-4 lg:px-8"
     >
       <div className="max-w-[1280px] mx-auto relative z-10">
         {/* Encabezado principal */}

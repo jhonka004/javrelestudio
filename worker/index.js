@@ -71,9 +71,29 @@ export default {
       }
     }
 
-    // 5. Static Assets & SPA Fallback
+    // 5. Static Assets & SPA Fallback with Edge Cache-Control
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request)
+      const assetRes = await env.ASSETS.fetch(request)
+      const headers = new Headers(assetRes.headers)
+      const contentType = headers.get('content-type') || ''
+
+      if (pathname.startsWith('/assets/')) {
+        headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+      } else if (pathname.startsWith('/previews/')) {
+        headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400')
+      } else if (
+        pathname === '/' ||
+        pathname.endsWith('.html') ||
+        contentType.includes('text/html')
+      ) {
+        headers.set('Cache-Control', 'no-cache, no-store, must-revalidate')
+      }
+
+      return new Response(assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers,
+      })
     }
 
     return new Response('Not found', { status: 404 })

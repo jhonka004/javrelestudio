@@ -109,7 +109,7 @@ export default function ServicesSection() {
     <section
       id="services"
       ref={sectionRef}
-      className="relative py-28 px-4 sm:px-6 overflow-hidden"
+      className="cv-auto relative py-28 px-4 sm:px-6 overflow-hidden"
     >
       <div className="max-w-7xl mx-auto relative z-10">
         {/* Header */}
